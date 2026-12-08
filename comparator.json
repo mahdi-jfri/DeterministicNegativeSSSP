@@ -1,0 +1,14 @@
+{
+  "challenge_module": "NegSSSP.Comparator.Challenge",
+  "solution_module": "NegSSSP.Comparator.Solution",
+  "theorem_names": [
+    "NegSSSP.theorem_1_1"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

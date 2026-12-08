@@ -1,0 +1,33 @@
+name = "DeterministicNegativeSSSP"
+defaultTargets = ["NegSSSP"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+
+# The machine model and its program logic (https://github.com/mahdi-jfri/WordRam): separation
+# logic with time credits, the symbolic executor, the fast tactics and the standard library. Its
+# library WordRAMCslib relates the model to the word RAM of cslib-frontier, whose program for
+# strongly connected components in topological order is used here. It is on the same Lean and
+# Mathlib as this project, and brings cslib-frontier 3edaa3e and cslib 22b3963.
+[[require]]
+name = "wordram"
+git = "https://github.com/mahdi-jfri/WordRam.git"
+rev = "9807ba8397a431c7896e2528fe1852879f864113"
+
+# Mathlib's release for Lean v4.36.0 (its tag `v4.36.0`). It comes last, so that Mathlib's own
+# versions of its dependencies are used, and its published build files apply.
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+# The library. Its modules are `NegSSSP.*` and its namespace is `NegSSSP`. The root `NegSSSP`
+# imports the library. The library also has the comparator files and the checks, which the root
+# does not import: `NegSSSP.Comparator.Challenge` states the theorem without proof over copies of
+# the definitions, `NegSSSP.Comparator.Solution` proves it over the library's definitions, and
+# `NegSSSP.Checks.*` check the axioms of the library and the definitions of the statement.
+[[lean_lib]]
+name = "NegSSSP"
+globs = ["NegSSSP", "NegSSSP.Comparator.+", "NegSSSP.Checks.+"]

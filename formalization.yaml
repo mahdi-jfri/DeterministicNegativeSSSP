@@ -1,0 +1,118 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): https://github.com/mathlib-initiative/formalization.yaml
+
+version: "v0.4"
+
+project:
+  name: "Deterministic negative-weight shortest paths in nearly linear time via path covers"
+  description: >-
+    A Lean 4 proof of Theorem 1.1 of Haeupler, Jiang and Saranurak: there is a deterministic
+    algorithm that solves the single-source shortest path problem with negative integer weights,
+    that is, it outputs the distances from the source or a negative cycle. The algorithm is one
+    program for the word RAM, with no random bits, and the proof shows that on every input it
+    halts with a correct answer within K*n + K*m*log^8(n+2)*log(nW+2) steps, for a constant K.
+    This is the paper's bound O(m log^8 n log(nW)) when n = O(m); the term K*n pays for writing
+    the n distances. Every cited result
+    that the proof uses is proved in this library, among them the reduction to restricted graphs
+    of Bringmann, Cassis and Fischer, made deterministic here, or in a library that it imports.
+  authors: ["Mahdi JafariRaviz"]
+  responsible_maintainers: ["Mahdi JafariRaviz"]
+  license: "Apache-2.0"
+
+sources:
+  - title: "Deterministic Negative-Weight Shortest Paths in Nearly Linear Time via Path Covers"
+    authors: ["Bernhard Haeupler", "Yonggang Jiang", "Thatchaphol Saranurak"]
+    id: "arXiv:2511.08551v1"
+    type: "paper"
+    location: "Theorem 1.1"
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+  - title: "Negative-Weight Single-Source Shortest Paths in Near-Linear Time: Now Faster!"
+    authors: ["Karl Bringmann", "Alejandro Cassis", "Nick Fischer"]
+    id: "arXiv:2304.05279v1"
+    type: "paper"
+    location: "Sections 4 and 5 (Lemma 5.2 of the main source)"
+    relationship: "adapts"
+    author_endorsement: "not-contacted"
+    note: >-
+      The main source cites Sections 4 and 5 of this paper for its Lemma 5.2, the reduction from
+      general graphs to restricted graphs, and states that the reduction is deterministic. Its
+      scaling step uses the output of the restricted solver without checking it, which is sound
+      only for that paper's own solver. The library proves Lemma 5.2 for any deterministic
+      restricted solver (NegSSSP.Reduction.ssspReduction_isSSSPAnswer): each scaling step checks
+      the solver's tree in linear time, and the threshold search of its Section 5.2 makes one
+      checked call per level.
+
+related_formalizations:
+  - id: "https://github.com/mahdi-jfri/WordRam"
+    relationship: "builds-on"
+    note: >-
+      The machine model of the statement (WordRAM/Model.lean), and the program logic, linking and
+      tactics that the proofs use. Its library WordRAMCslib relates the model to the word RAM of
+      cslib-frontier.
+  - id: "https://github.com/cslib-community/cslib-frontier"
+    relationship: "builds-on"
+    note: >-
+      The program for the strongly connected components of a graph in topological order
+      (Kosaraju's algorithm, in linear time), which Lemmas 5.3 and 5.4 use.
+
+classification:
+  arxiv: ["cs.DS"]
+  msc2020: ["68W40", "05C85", "05C38"]
+
+status:
+  scope: >-
+    Theorem 1.1, with the results of Sections 3 to 5 and Appendix A that its proof uses. Not
+    Theorem 1.2 (the barrier of Appendix C), and not the randomized and undirected algorithms of
+    Appendix B.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "NegSSSP.theorem_1_1"
+      file: "NegSSSP/Comparator/Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+  notes: >-
+    AI agents wrote all of the Lean code, under the direction of the author. This includes the
+    statement (NegSSSP/Statement/Main.lean and NegSSSP/Statement/Graph.lean). AI agents also wrote
+    the list of corrections and the corrected copy of the paper.
+
+fidelity:
+  divergences: >-
+    The paper does not fix a machine model. The statement fixes one: the word RAM of the package
+    WordRAM, with words of c*(floor(log2(len + max + 2)) + 1) bits, where len is the length of the
+    input and max its largest number, that is Theta(log(n+2) + log(W+2)) bits. "Deterministic" is
+    read as one program with no rand statement. Time O(m log^8 n log(nW)) is read as K*n +
+    K*m*log^8(n+2)*log(nW+2) steps; the term K*n is needed because the output has 2n+1 words. The
+    output is the distances from the source, never -infinity, or a simple negative cycle, so a
+    negative cycle that the source reaches must be output as a cycle. The proofs correct the paper
+    in 9 places, listed in corrections/paper.md: 2 bounds of Theorem 4.5 that are false as written
+    (its running time, which Theorem 1.3 repeats, and its degree-sum bound), 4 steps of algorithms
+    that fail as written, and 3 steps of proofs that do not follow as written. None of them changes
+    Theorem 1.1. paper/deterministic-negative-sssp-corrected.pdf is a copy of the paper with each
+    correction made in place.
+
+review:
+  status: "self-assessed"
+  reviewers: ["Mahdi JafariRaviz"]
+  notes: >-
+    The author checked by hand that the statement and the machine model match Theorem 1.1 of the
+    paper, with the differences listed under fidelity. These are the three files that
+    NegSSSP/Comparator/Challenge.lean repeats: WordRAM/Model.lean, NegSSSP/Statement/Graph.lean
+    and NegSSSP/Statement/Main.lean. The proofs were not read by hand. Lean's kernel checks every
+    proof, so the trust in the result rests on the statement, not on how the proofs were written.
+    No other person has reviewed the formalization.
+
+alignment:
+  namespace: "NegSSSP"
+  statements:
+    - source: "Theorem 1.1"
+      lean: "NegSSSP.theorem_1_1"
+      module: "NegSSSP/Comparator/Solution.lean"
+      status: "proved"

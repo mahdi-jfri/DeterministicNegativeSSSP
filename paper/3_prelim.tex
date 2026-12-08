@@ -1,0 +1,40 @@
+
+
+\section{Preliminaries}
+We use the following notations, $[a]=\{1,2,\dots,a\}$, $\tO{f}=f\cdot \polylog(n)$, where we always use $n,m$ to denote the number of nodes and edges of the input graph. For a function $\pi:V\to V'$, we write $\pi^{-1}(v')=\{v\in V\mid \pi(v)=v'\}$. All algorithms in this paper are deterministic.
+
+\paragraph{Graph.}
+All graphs of this paper, unless specified, are directed graphs with edge weights, denoted by $G=(V,E,w)$. We assume edge weights are \emph{integers} within the range $[-W,W]$.
+We use standard definitions of graph terminologies for directed graphs which can be found in textbooks, including paths, distances, strongly connected components (SCCs), negative cycles, shortest-path trees, etc. For a cycle or path $H$, we use $w(H)$ to denote the sum of weights of edges on the cycle or path, and $|H|$ to denote the number of edges on the cycle or path (note that a path can have repeated edges; in this case, both the weight and the number of such an edge are counted multiple times). We use $w_{\ge 0}$ to denote the weight truncated at $0$, i.e., $w_{\ge 0}(e)=\max\{0,w(e)\}$ for every $e\in E$. Similarly, we write $G_{\ge 0}=(V,E,w_{\ge 0})$.
+
+In many cases of this paper, a path is not a \emph{simple path}, so a path can have repeated vertices (but usually a shortest path is a simple path). We use $\Start(p)$ and $\End(p)$ to denote the starting vertex and ending vertex of a directed path $p$. We use $p_1\oplus p_2$ to denote the concatenation of two paths: if $p_1=(v_1,\dots,v_z)$ and $p_2=(u_1,\dots,u_{z'})$, then $p_1\oplus p_2=(v_1,\dots,v_z,u_1,\dots,u_{z'})$. Notice that $p_1\oplus p_2$ is a path only if $(v_z,u_1)$ is an edge.
+
+We use $V(G)$ and $E(G)$ to denote the vertex set and edge set of a graph $G$. We use $w_G$ to stress that $w_G$ is the weight function for $G$. We write $\dego_G(u)$ to denote the number of edges $(u,v)$ for $v\in V$, and $\degi_G(v)$ to denote the number of edges $(u,v)$ for $u\in V$. We write $\deg_G(v)=\dego_G(v)+\degi_G(v)$. We write $\dego_G(A)=\sum_{v\in A}\dego_G(v)$, $\degi_G(A)=\sum_{v\in A}\degi_G(v)$, and $\deg_G(A)=\sum_{v\in A}\deg_G(v)$.
+
+\paragraph{Graph distance.}
+We use $\dist_G(s,t)$ to denote the distance from $s$ to $t$. When $G$ is clear from the context, we simply write $\dist(s,t)$. We write
+\[
+\Bo_G(s,d)=\{v\in V(G)\mid \dist_G(s,v)\le d\}
+\quad\text{and}\quad
+\Bi_G(s,d)=\{v\in V(G)\mid \dist_G(v,s)\le d\}.
+\]
+We allow distance to be $+\infty$ (in the case of not connected) or $-\infty$ (in the case of reaching a negative cycle) so that every distance is well-defined.
+
+Given a directed graph $G=(V,E,w)$ and a vertex set $A\subseteq V$, the \emph{diameter} of $A$ is defined as $\max_{s,t\in A}\dist_{G[A]}(s,t)$ where $G[A]$ is the induced subgraph of $G$ on $A$. The diameter of $A$ is also the diameter of $G[A]$.
+
+
+
+\paragraph{The single-source shortest path problem (SSSP).}
+Given a directed graph $G=(V,E)$ with integer (possibly negative) edge weights and a source $s\in V$, either output $\dist_G(s,v)$ for every $v\in V$, or output a negative cycle of $G$. It is folklore that we can get a shortest-path tree from a distance function, and vice versa.
+
+\paragraph{Potential adjustment.}
+Given a \emph{potential} $\phi:V\to \bbZ$ and a graph $G=(V,E,w)$, we define an adjusted weight $w_\phi(u,v)=w(u,v)+\phi(u)-\phi(v)$. We define the adjusted graph $G_\phi=(V,E,w_\phi)$.
+
+The following lemma shows the power of potential adjustment. The lemma is folklore and was already used in \cite{Johnson77}.
+
+\begin{lemma}[\cite{Johnson77}]\label{lem:potentialequivalence}
+Let $G$ be a graph and $\phi:V\to\bbZ$ be a potential function. If $G$ has no negative cycle, a subgraph is a shortest-path tree of $G$ iff it is a shortest-path tree of $G_\phi$. More precisely, let $d^s_G(u)$ be the distance in $G$ from $s$ to $u$, then
+\[
+d^s_{G_\phi}(u)=d^{s}_{G}(u)+\phi(s)-\phi(u)\, .
+\]
+\end{lemma}

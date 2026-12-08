@@ -1,0 +1,126 @@
+
+\usepackage[letterpaper, left=1in, right=1in, top=0.9in, bottom=0.9in]{geometry}
+\usepackage[american]{babel}
+\usepackage[normalem]{ulem}
+\usepackage{amsmath, amssymb, cases, amsthm}
+\usepackage{thmtools}
+\usepackage[shortlabels]{enumitem}
+\usepackage{mdframed}
+\usepackage{bbm}
+\usepackage{bm}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{makecell}
+\usepackage{mathtools}
+\usepackage{algorithmic}
+\usepackage[procnumbered,ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{float}
+\usepackage{varwidth}
+\usepackage{modletter}
+\usepackage{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+
+\newtcolorbox{construction}[2][]
+{
+	colframe = gray!50,
+	colback  = gray!10,
+	coltitle = gray!10!black,
+	left*=0mm, 
+	before skip = 10pt,
+	after skip = 10pt,
+	title    = \textbf{\space\space #2},
+	#1,
+}
+
+
+\SetKwInput{KwData}{Input}
+\SetKwInput{KwResult}{Output}
+\SetKwInput{KwGlobalVar}{Global variables}
+
+\usepackage{xcolor}
+\definecolor{ForestGreen}{rgb}{0.1333,0.5451,0.1333}
+\definecolor{DarkRed}{rgb}{0.80,0,0}
+\definecolor{Red}{rgb}{1,0,0}
+\usepackage[linktocpage=true,
+pagebackref=true,colorlinks,
+linkcolor=DarkRed,citecolor=ForestGreen,
+bookmarks,bookmarksopen,bookmarksnumbered]
+{hyperref}
+
+\usepackage[capitalize,nosort,nameinlink]{cleveref}
+
+\declaretheorem[numberwithin=section,refname={Theorem,Theorems},Refname={Theorem,Theorems}]{theorem}
+\declaretheorem[numberwithin=section,name=Theorem,refname={Theorem,Theorems},Refname={Theorem,Theorems}]{thm}
+\declaretheorem[numberlike=theorem]{lemma}
+\declaretheorem[numberlike=theorem,name=Lemma,refname={Lemma,Lemmas},Refname={Lemma,Lemmas}]{lem}
+\declaretheorem[numberlike=theorem]{proposition}
+\declaretheorem[numberlike=theorem]{corollary}
+\declaretheorem[numberlike=theorem,name=Corollary,refname={Corollary,Corollaries},Refname={Corollary,Corollaries}]{cor}
+\declaretheorem[numberlike=theorem,style=definition]{definition}
+\declaretheorem[numberlike=theorem,style=definition,name=Definition,refname={Definition,Definitions},Refname={Definition,Definitions}]{defn}
+\declaretheorem[numberlike=theorem,style=definition]{invariant}
+\declaretheorem[numberlike=theorem,style=definition]{condition}
+\declaretheorem[numberlike=theorem,style=definition]{scenario}
+\declaretheorem[numberlike=theorem,style=definition]{assumption}
+\declaretheorem[numberlike=theorem]{claim}
+\declaretheorem[numberlike=theorem,style=remark]{remark}
+\declaretheorem[numberlike=theorem,style=remark,name=Remark,refname={Remark,Remarks},Refname={Remark,Remarks}]{rem}
+\declaretheorem[numberlike=theorem,refname={Fact,Facts},Refname={Fact,Facts},name={Fact}]{fact}
+\declaretheorem[numberlike=theorem, refname={Question,Questions},Refname={Question,Questions},name={Question}]{question}
+\declaretheorem[numberlike=theorem, refname={Problem,Problems},Refname={Problem,Problems},name={Problem}]{problem}
+\declaretheorem[numberlike=theorem, refname={Observation,Observations},Refname={Observation,Observations},name={Observation}]{observation}
+\declaretheorem[numberlike=theorem, refname={Experiment,Experiments},Refname={Experiment,Experiments},name={Experiment}]{experiment}
+\declaretheorem[numberlike=theorem,refname={Primitive,Primitives},Refname={Primitive,Primitives},name={Primitive}]{primitive}
+\declaretheorem[numberlike=theorem,refname={Technique,Techniques},Refname={Technique,Techniques},name={Technique}]{technique}
+\theoremstyle{definition}
+\newtheorem{bottleneck}{Bottleneck}[section]%
+\renewcommand{\thebottleneck}{\arabic{bottleneck}}%
+
+\def\final{1}  %
+\ifnum\final=0  %
+\newcommand{\todo}[1]{{\color{red}[{\tiny TODO: \bf #1}]\marginpar{\color{red}*}}}
+\newcommand{\thatchaphol}[1]{{\color{purple}[{\tiny Thatchaphol: \bf #1}]\marginpar{\color{purple}*}}}
+\newcommand{\yonggang}[1]{{\color{blue}[{\tiny Yonggang: \bf #1}]\marginpar{\color{blue}*}}}
+\else %
+\newcommand{\yonggang}[1]{}
+\newcommand{\todo}[1]{}
+\newcommand{\thatchaphol}[1]{}
+\fi  
+
+\newcommand{\vol}{\mathrm{vol}}
+\newcommand{\eps}{\epsilon}
+\newcommand{\poly}{\mathrm{poly}}
+\newcommand{\polylog}{\mathrm{polylog}}
+\newcommand{\dist}{\mathrm{dist}}
+\newcommand{\Ball}{\mathrm{Ball}}
+\newcommand{\Bo}{\mathrm{Ball}^{\mathrm{out}}}
+\newcommand{\Bi}{\mathrm{Ball}^{\mathrm{in}}}
+\newcommand{\dego}{\deg^{\mathrm{out}}}
+\newcommand{\degi}{\deg^{\mathrm{in}}}
+\newcommand{\Start}{\mathrm{Start}}
+\newcommand{\End}{\mathrm{End}}
+
+\newcommand{\Ho}{H^{\mathrm{out}}}
+\newcommand{\Hi}{H^{\mathrm{in}}}
+\newcommand{\Hm}{H^{\mathrm{mid}}}
+\newcommand{\bHo}{\bar{H}^{\mathrm{out}}}
+\newcommand{\tHo}{\tilde{H}^{\mathrm{out}}}
+\newcommand{\bHi}{\bar{H}^{\mathrm{in}}}
+\newcommand{\iBo}{B^{\mathrm{out}}}
+\newcommand{\bBo}{\bar{B}^{\mathrm{out}}}
+\newcommand{\iBi}{B^{\mathrm{in}}}
+\newcommand{\bBi}{\bar{B}^{\mathrm{in}}}
+\newcommand{\GC}{G'_{\mathrm{SCC}}}
+\DeclarePairedDelimiter\ceil{\lceil}{\rceil}
+\DeclarePairedDelimiter\floor{\lfloor}{\rfloor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage{subcaption} %
+
+
+
+
+
+
+\usetikzlibrary{positioning,calc,arrows.meta,bending}

@@ -1,0 +1,48 @@
+% Corrected copy of arXiv:2511.08551v1 (CC BY 4.0). The changes are marked; see about.tex.
+\documentclass[12pt,letterpaper]{article}
+\input{header}
+\input{fixes}
+\input{kinds}
+\begin{document}
+\sloppy
+
+\title{
+Deterministic Negative-Weight Shortest Paths\\ in Nearly Linear Time via Path Covers
+}
+\author{Bernhard Haeupler\thanks{
+        INSAIT, Sofia University ``St.~Kliment Ohridski'' and ETH Zürich,
+        \texttt{bernhard.haeupler@insait.ai}.
+        Partially funded by the Ministry of Education and Science of Bulgaria's support for INSAIT as part of the Bulgarian National Roadmap for Research Infrastructure and through the European Research Council (ERC) under the European Union's Horizon 2020 research and innovation program (ERC grant agreement 949272).} \and 
+Yonggang Jiang\thanks{MPI-INF and Saarland University, Germany, \texttt{yjiang@mpi-inf.mpg.de}. Part of this work was done while visiting INSAIT. Supported by Google PhD Fellowship.} \and   
+Thatchaphol Saranurak\thanks{
+        University of Michigan,
+        \texttt{thsa@umich.edu}.
+        Supported by NSF Grant CCF-2238138 and a Sloan Fellowship. Part of this work was done at INSAIT. Partially funded by the Ministry of Education and Science of Bulgaria's support for INSAIT as part of the Bulgarian National Roadmap for Research Infrastructure. }
+}
+\date{}
+\maketitle
+\pagenumbering{gobble}
+\input{0_abstract.tex}
+
+\clearpage
+\input{about}
+
+\clearpage
+\tableofcontents
+
+\clearpage
+
+\pagenumbering{arabic}
+\input{1_intro_new}
+\input{2_overview}
+\input{3_prelim}
+\input{4_pathcover}
+\input{5_SSSP}
+\bibliographystyle{alpha}
+\bibliography{refs}
+
+\appendix
+\input{A_basic_SSSP}
+\input{B_appendix}
+\input{C_barrier}
+\end{document}

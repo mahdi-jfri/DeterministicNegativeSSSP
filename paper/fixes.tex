@@ -1,0 +1,78 @@
+%% Macros of the corrected copy.
+\usepackage{cancel}
+\definecolor{fixcolor}{rgb}{0.0,0.25,0.75}
+\definecolor{delcolor}{rgb}{0.8,0.0,0.0}
+%% inserted text (works in text and in math)
+\newcommand{\fix}[1]{{\color{fixcolor}#1}}
+%% removed text, struck through (text mode; inline math inside is allowed)
+\newcommand{\del}[1]{\textcolor{delcolor}{\sout{#1}}}
+%% removed math, struck through (math mode)
+\newcommand{\delm}[1]{\textcolor{delcolor}{\cancel{#1}}}
+%% Notes on the corrections. Each note is marked F1, F2, ... with a counter of its own, so the
+%% paper's footnotes keep their numbers. The note prints the reason at the foot of the page.
+%% \fixnote{key}{reason}: a mark and its note. The key is a label placed at the mark, so that
+%%   the list of corrections can link to it with \hyperref[key]{...}.
+%% Inside a display, an algorithm or a box, where a footnote cannot be set: \fixmark{key} at the
+%%   place, and \fixnotetext{reason} after the display.
+%% Each mark links to its note.
+%% \fixref{key}: the mark of an earlier change, at a later place that applies the same change. It
+%%   links to the earlier mark and adds no note.
+%% Each change has one of six kinds, set in kinds.tex by \fixkind{key}{kind}, where kind is
+%% misprint, statement, algorithm, degenerate, gap or missing.
+\makeatletter
+\newcounter{fixfn}
+\newcommand{\fix@anchor}[1]{%
+  \ifmmode\hbox{\hyper@anchorstart{#1}\hyper@anchorend}%
+  \else\Hy@raisedlink{\hyper@anchorstart{#1}\hyper@anchorend}\fi
+  \protected@write\@auxout{}{\string\newlabel{#1}{{F\arabic{fixfn}}{\thepage}{}{#1}{}}}}
+\definecolor{kind@misprint}{rgb}{0.42,0.42,0.42}
+\definecolor{kind@statement}{rgb}{0.60,0.00,0.60}
+\definecolor{kind@algorithm}{rgb}{0.55,0.27,0.07}
+\definecolor{kind@degenerate}{rgb}{0.85,0.42,0.00}
+\definecolor{kind@gap}{rgb}{0.00,0.50,0.50}
+\definecolor{kind@missing}{rgb}{0.10,0.50,0.10}
+\def\kind@name@misprint{Misprint}
+\def\kind@name@statement{Statement mistake}
+\def\kind@name@algorithm{Algorithm mistake}
+\def\kind@name@degenerate{Degenerate case}
+\def\kind@name@gap{Proof gap}
+\def\kind@name@missing{Missing proof}
+\def\kind@lname@misprint{misprint}
+\def\kind@lname@statement{statement mistake}
+\def\kind@lname@algorithm{algorithm mistake}
+\def\kind@lname@degenerate{degenerate case}
+\def\kind@lname@gap{proof gap}
+\def\kind@lname@missing{missing proof}
+\newcommand{\fixkind}[2]{\expandafter\gdef\csname fixkind@#1\endcsname{#2}}
+\newcommand{\fix@kindof}[1]{%
+  \ifcsname fixkind@#1\endcsname\csname fixkind@#1\endcsname\else fix\fi}
+\newcommand{\fix@checkkind}[1]{%
+  \ifcsname fixkind@#1\endcsname\else\typeout{FIXKIND MISSING: #1}\fi}
+\definecolor{kind@fix}{rgb}{0.0,0.25,0.75}
+\def\kind@name@fix{}
+\def\kind@lname@fix{}
+%% \kindname{kind}: the name of a kind in its colour, in lower case, for running text.
+\newcommand{\kindname}[1]{\textcolor{kind@#1}{\textbf{\csname kind@lname@#1\endcsname}}}
+%% \kindtag{key}: the name of the kind of key, in its colour, for the list of corrections.
+\newcommand{\kindtag}[1]{\fix@checkkind{#1}%
+  \edef\fix@k{\fix@kindof{#1}}%
+  \ifx\fix@k\fix@fixword\else
+  \textcolor{kind@\fix@k}{\textbf{\sffamily\csname kind@name@\fix@k\endcsname.}}\ \fi}
+\newcommand{\fixmark}[1]{\stepcounter{fixfn}\fix@anchor{#1}\fix@checkkind{#1}%
+  \xdef\fix@lastkind{\fix@kindof{#1}}\xdef\fix@lastkey{#1}%
+  \textsuperscript{\hyperlink{#1:note}{\textcolor{kind@\fix@lastkind}{\sffamily F\arabic{fixfn}}}}}
+\newcommand{\fixnotetext}[1]{%
+  \begingroup\renewcommand{\thefootnote}{\textcolor{kind@\fix@lastkind}{\sffamily F\arabic{fixfn}}}%
+  \footnotetext[\value{fixfn}]{\Hy@raisedlink{\hyper@anchorstart{\fix@lastkey:note}\hyper@anchorend}%
+    \ifx\fix@lastkind\fix@fixword\else
+    \textcolor{kind@\fix@lastkind}{\textbf{\sffamily\csname kind@name@\fix@lastkind\endcsname.}}\ \fi
+    \textcolor{fixcolor}{#1}}%
+  \endgroup}
+\def\fix@fixword{fix}
+\def\fix@lastkind{fix}
+\def\fix@lastkey{}
+\newcommand{\fixref}[1]{\fix@checkkind{#1}%
+  \edef\fix@k{\fix@kindof{#1}}%
+  \textsuperscript{\hyperref[#1]{\textcolor{kind@\fix@k}{\sffamily\ref*{#1}}}}}
+\newcommand{\fixnote}[2]{\fixmark{#1}\fixnotetext{#2}}
+\makeatother

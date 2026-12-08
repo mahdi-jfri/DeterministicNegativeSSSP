@@ -1,0 +1,33 @@
+\section{Randomized or Undirected Solutions for \Cref{prob:path covering}}
+
+\label{sec:previous solution}
+
+\paragraph{Low Diameter Decomposition: Randomized Solution.}
+
+Let $G$ be a directed graph $G$ with non-negative weight and $d'\ge0$. A \emph{low-diameter decomposition} (LDD) is an edge set $E'\subseteq E$ such that $G\setminus E'$ is a $\tilde{O}(d')$-clustered graph and, for each $e\in E$, $\Pr[e\in E']\le\frac{w(e)}{d'}\log n$. Bernstein et al\@.~\cite{BernsteinNW25} showed how to sample $E'$ in near-linear time. 
+
+Observe that, by sampling $z=O(\log n)$ copies of LDD $E'_{i}$ of diameter parameter $d'=2d\log n$ and set $G'_{i}=G\setminus E'_{i}$, each length-$d$ path $p$ is covered by some $G'_{i}$ with probability at least $1-1/n^{10}$. This is because, for each $i$, 
+\[
+\Pr[p\cap E'_{i}\neq\emptyset]\le\sum_{e\in p}\Pr[e\in E'_{i}]\le\sum_{e\in p}\frac{w(e)}{d'}\log n\le\frac{w(p)}{d'}\log n\le1/2.
+\]
+So, there is $i$ where $p\subseteq G\setminus E'_{i}$ with probability $1-1/2^{z}\ge1-1/n^{10}.$ Thus, every path in the unknown target set is covered with probability at least $1-1/n^8$ by union bound.
+
+\paragraph{Neighborhood Cover: Undirected Solution.}
+
+A $d$-clustering ${\cal C}$ consists of vertex-disjoint subsets called \emph{clusters}, each of which has diameter at most $d$. For any vertex $v$, let $B_{v}(v,d)=\{w\mid\dist_{G}(v,w)\le d\}$. 
+
+A $d$-neighborhood cover ${\cal N}_{d}$ of $G$ is a collection of $z=O(\log n)$ many $O(d\log n)$-clustering ${\cal C}_{1},\dots,{\cal C}_{z}$ such that, for every vertex $v$, $B_{v}(v,d')\subseteq S$ for some cluster $S$ in some clustering ${\cal C}_{i}$. For any $d$, Awerbuch~et~al.~\cite{awerbuch1998near} showed how to construct ${\cal N}_{d}$ deterministically in near-linear time. 
+
+Observe that ${\cal N}_{d}$ gives the solution to \Cref{prob:path covering}. Indeed, for each $i\le z$, let $G'_{i}=\bigcup_{S\in{\cal C}_{i}}G[S]$. Consider any length-$d$ path $p$ in $G$ starting from vertex $u$. We have that $p\subseteq B_{v}(v,d)\subseteq G'_{i}$ for some $i$.
+
+
+
+
+
+
+
+
+
+
+
+

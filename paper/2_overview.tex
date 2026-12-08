@@ -1,0 +1,93 @@
+\section{Overview}
+
+We start this section by sketching the \emph{existence} of the $d$-path cover $G'$ of $G$ in \Cref{thm:path cover intro}.%
+
+\smallskip
+We start with some standard notation: For every vertex $v\in V$ let $\dego_G(v)$ be the out-degree of $v$, i.e., the number of edges leaving $v$. For a vertex set $S\subseteq V$ let $\dego_G(S)=\sum_{v\in S}\dego_G(v)$ be the number of edges starting in $S$. Lastly, for any vertex $u\in V$, define
+\[
+\Bo_{G}(u,r)=\{v\in V\mid \dist_G(u,v)\le r\}
+\]
+to be the ball centered at $u$ with radius $r$.
+
+
+\paragraph{Construction.}
+
+Our algorithm is recursive. 
+
+If the diameter of $G$ is one strongly connected component with diameter $O(d\log^3 n)$, then one can trivially return the whole graph and terminate the recursion. 
+
+Otherwise, the algorithm finds a good partition by picking an arbitrary node $u$ and growing a ball from it by computing $\Bo_G(u,i\cdot d)$ for $i=1,2,3,\ldots$ until we find a ``thin layer'' $i^*$ such that
+\begin{equation}\label{eq:overview grow balls}
+    \dego_G\!\left(\Bo_G(u,i^*\cdot d)\right)\le \left(1+\frac{1}{\log^2 n}\right)\cdot \dego_G\!\left(\Bo_G(u,(i^*-1)\cdot d)\right)\, .
+\end{equation}
+Since the ball cannot grow multiplicatively too often it is clear that $i^*=O(\log^3 n)$.
+The algorithm works separately and recursively on both
+\[
+\iBo:=\Bo_G(u,i^*\cdot d)\qquad\text{and}\qquad\bBo:=V\setminus \Bo_G\!\left(u,(i^*-1)\cdot d\right).
+\]
+Note that $\iBo$ and $\bBo$ only \emph{overlap} at the ``ring'' around $u$ from radius $(i^*-1)\cdot d$ to $i^*\cdot d$.
+
+
+We focus here on the interesting case that the ball grown from $u$ is not more than a constant fraction of the graph, i.e., $\dego_G\!\left(\iBo\right)\le 0.9m$, our proof shows that otherwise there is a way to carve out a large ball and still make progress. Note that by running Dijkstra's algorithm locally from $u$ the time needed to grow the ball $\iBo$ is $\tO{\dego_G(\iBo)}$ and therefore essentially proportional to its size and independent of the size of $\bBo$. This makes the recursion efficient. Let $\Ho$ and $\bHo$ be $d$-path covers of the induced subgraphs $G[\iBo]$ and $G[\bBo]$, respectively, which are constructed \emph{recursively}. 
+
+For technical reasons, we strengthen the property of $\Ho$ (and likewise for $\bHo$): not only do we require each $d$-path in $G[\iBo]$ to have a lift $p'$ in $\Ho$, we require a \emph{one-to-one} mapping between the start vertices of $p$ and $p'$. In other words, each vertex $v$ in $G[\iBo]$ has a \emph{representative} vertex $v'$ in $\Ho$ such that if a $d$-path in $G$ starts at $v$, then its lift in $G'$ starts at $v'$.
+
+We build the $d$-path cover of $G$ (denoted $G'$) by concatenating $\bHo$ and $\Ho$ as follows: for every $(u,v)\in E$ with $u\in \bBo$ and $v\in V\setminus\bBo$, we add edges from all copies of the vertex $u$ in $\bHo$ to the \emph{representative} of the vertex $v$ in $\Ho$. Having a representative for each vertex avoids having to add prohibitively many edges from all copies of $u$ to all copies of $v$. Defining the representatives of vertices in $G'$ throughout the recursion is straightforward once the path-covering property in the next paragraph is clear.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.5\textwidth]{1.png} %
+  \caption{An illustration of the construction. A path entering $V-\bBo$ (for example a path starting at $w$) will not leave $\iBo$ again because of the length $d$ layer in the middle, thus covered by $\Ho$.}
+  \label{fig:example}
+\end{figure}
+
+\paragraph{$\tO{d}$-clustered graph.} Notice that if $\bHo,\Ho$ are $\tO{d}$-clustered graphs, then $G'$ is a $\tO{d}$-clustered graph because edges can only be from $\bHo$ to $\Ho$. %
+
+\paragraph{Path Covering.}
+We show that $G'$ indeed covers all $d$-paths in $G$.
+
+We consider the case where a path $p$ starts at $v_p\in \bBo$ and leaves $\bBo$ at some point (i.e., enters $V\setminus\bBo$). Other situations (completely inside $\bBo$ or starting in $V\setminus\bBo$) can be handled similarly.
+Let $v'_p$ be the first vertex on $p$ that is not in $\bBo$.
+Let $p_1$ be the subpath of $p$ before $v'_p$ (excluding $v'_p$) and let $p_2$ be the remainder of $p$ (starting at $v'_p$).
+
+Notice that
+\[
+v'_p\in V\setminus\bBo
+=V\setminus\!\left(V\setminus\Bo_G\!\left(u,(i^*-1)\cdot d\right)\right)
+=\Bo_G\!\left(u,(i^*-1)\cdot d\right).
+\]
+This means that every path starting at $v'_p$ with length at most $d$ (in particular, $p_2$) is contained in
+\[
+\Bo_G\!\left(u,(i^*-1)\cdot d + d\right)
+=\Bo_G\!\left(u,i^*\cdot d\right)
+=\iBo.
+\]
+Therefore $p_1$ lies completely inside $G[\bBo]$ and $p_2$ lies completely inside $G[\iBo]$, so $\bHo$ covers $p_1$ with a lift $p'_1$ and $\Ho$ covers $p_2$ with a lift $p'_2$.
+
+We then concatenate $p'_1$ and $p'_2$ using the edge from the last vertex of $p'_1$ to the first vertex of $p'_2$ (which is the representative of $v'_p$ in $\Ho$). The concatenated path maps to $p$.
+
+\paragraph{Size of the path cover.}
+We first show that the size of $G'$ satisfies
+\[
+|E(G')|\le \sum_{v'\in V(G')} \dego_G\!\bigl(\pi(v')\bigr).
+\]
+Let $(u',v')$ be an edge concatenating $\bHo$ and $\Ho$, where $u'\in V(\bHo)$ and $v'\in V(\Ho)$ are copies of $u\in \bBo$ and $v\in V\setminus\bBo$, respectively, so that $(u,v)\in E$ and $v'$ is the representative of $v$ in $\Ho$. In this case, we say that \emph{$(u,v)$ contributes to $u'$}.
+Notice that (i) $(u,v)$ can contribute to $u'$ at most once among all edges concatenating $\bHo$ and $\Ho$, because we add only one edge from $u'$ to the representative of $v$ in $\Ho$ (which is why we define representatives); and (ii) $(u,v)$ cannot contribute to $u'$ again in the recursive construction of $\bHo$, because $(u,v)$ is not an edge of $G[\bBo]$. Combining these two facts, every vertex $u'$ is contributed to by at most $\dego_G\!\bigl(\pi(u')\bigr)$ edges, which establishes the claimed inequality.
+
+It remains to bound $\sum_{v'\in V(G')} \dego_G\!\bigl(\pi(v')\bigr)$. Intuitively, \Cref{eq:overview grow balls} guarantees that each recursion layer increases the total degree by at most a factor of $\bigl(1+1/\log^2 n\bigr)$ times the smaller side which is sufficient to yields an overall bound of $(1+1/\log n)\cdot m$ on the final total degree (we defer the calculation to the technical section). Since we have $|E(G')|\le \sum_{v'\in V(G')} \dego_G\!\bigl(\pi(v')\bigr)$, we get the desired size bound
+\[|E(G')|\le (1+1/\log n)\cdot m\]
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

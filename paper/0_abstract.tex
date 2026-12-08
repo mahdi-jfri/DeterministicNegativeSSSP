@@ -1,0 +1,18 @@
+\begin{abstract}
+
+We present the first \emph{deterministic} nearly-linear time algorithm for single-source shortest paths with negative edge weights on directed graphs: given a directed graph $G$ with $n$ vertices, $m$ edges whose weights are integers in $\{-W,\dots,W\}$, our algorithm either computes all distances from a source $s$ or reports a negative cycle in $\tilde{O}(m)\cdot \log(nW)$ time. 
+
+All  known near-linear time algorithms for this problem have been inherently randomized \cite{BernsteinNW25,BringmannCF23,FischerHLRS25,li2024bottom}, as they crucially rely on \emph{low-diameter decompositions}.
+
+To overcome this barrier, we introduce a new structural primitive for directed graphs called the \emph{path cover}. This plays a role analogous to \emph{neighborhood covers} in undirected graphs \cite{awerbuch1998near}, which have long been central to derandomizing algorithms that use low-diameter decomposition in the undirected setting. We believe that path covers will serve as a fundamental tool for the design of future deterministic algorithms on directed graphs. 
+
+
+\end{abstract}
+
+\endinput
+
+We present the first deterministic nearly-linear time algorithm for single-source shortest paths with negative edge weights on directed graphs: given a directed graph $G$ with $n$ vertices, $m$ edges whose weights are integer in $\{-W,\dots,W\}$, our algorithm either computes all distances from a source $s$ or reports a negative cycle in time $\tilde{O}(m)\cdot\log(nW)$ time. 
+
+All  known near-linear time algorithms for this problem have been inherently randomized, as they crucially rely on low-diameter decompositions.
+
+To overcome this barrier, we introduce a new structural primitive for directed graphs called the path cover. This plays a role analogous to neighborhood covers in undirected graphs, which have long been central to derandomizing algorithms that use low-diameter decomposition in the undirected setting. We believe that path covers will serve as a fundamental tool for the design of future deterministic algorithms on directed graphs. 

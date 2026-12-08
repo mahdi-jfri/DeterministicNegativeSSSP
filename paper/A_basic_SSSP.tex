@@ -1,0 +1,41 @@
+\section{Basic Subroutines for SSSP}
+\label{sec:basicSSSP}
+
+\begin{proof}[Proof of \Cref{lem:DAGsssp}]
+    Let the SCCs of $G$ be $(V_1,V_2,\dots,V_z)$ in a topological order of the condensation DAG. Define a potential function $\phi$ by
+    \[
+      \forall\, i\in[z],\ \forall\, v\in V_i:\quad \phi(v)=-W\cdot i.
+    \]
+    If $(u,v)\in E$ has $u,v$ in the same SCC, then $w_\phi(u,v)=w(u,v)\ge 0$. Otherwise, if $u\in V_i$ and $v\in V_j$ with $i<j$, then
+    \[
+      w_\phi(u,v)=w(u,v)+\phi(u)-\phi(v)=w(u,v)+W(j-i)\ge w(u,v)+W\ge 0.
+    \]
+    Hence all edges of $G_\phi$ have nonnegative weight, so Dijkstra's algorithm computes SSSP on $G_\phi$ in $O(m\log n)$ time. By \Cref{lem:potentialequivalence}, this yields a shortest-path tree for $G$ as well.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{lem:SSSPfewneg}]
+    Build a $(k+1)$-layer graph $G'$ as follows. For each $i\in[k+1]$, let $G_i$ be a copy of $G_{\ge 0}$ (the subgraph of nonnegative-weight edges), and let $u_i$ denote the copy of $u\in V$ in layer $i$. For every negative edge $(u,v)\in E$ with $w(u,v)<0$ and every $i\in[k]$, add the interlayer edge $(u_i,v_{i+1})$ with weight $w(u,v)$. \del{Run Dijkstra's algorithm from $s_1$ in $G'$,} \fix{Every edge of $G'$ either stays in one layer with nonnegative weight or goes from layer $i$ to layer $i+1$. Hence along any path in $G'$ the layer index is nondecreasing, so every SCC of $G'$ lies in a single layer and has only nonnegative internal edges. Therefore $G'$ satisfies the hypothesis of \Cref{lem:DAGsssp}. Run the algorithm of \Cref{lem:DAGsssp} from $s_1$ in $G'$,}\fixnote{fix:lem55-dijkstra}{Dijkstra's algorithm cannot be run directly on $G'$ because its interlayer edges have negative weight: standard Dijkstra returns wrong distances even for $k=1$ on a $4$-vertex acyclic graph, and the reopening variant takes $\Omega(2^k)$ time. Because every SCC of $G'$ lies in one layer with nonnegative internal edges, \Cref{lem:DAGsssp} computes $\dist_{G'}(s_1,\cdot)$ in the same $O(km\log |V(G')|)$ time.} and return
+    \[
+      \min_{i\in[k+1]}\ \dist_{G'}(s_1,u_i)\qquad\text{as }\dist_G(s,u).
+    \]
+
+    \emph{Running time.}
+    We have $|V(G')|=(k+1)|V|$ and
+    \[
+      |E(G')|=(k+1)|E_{\ge 0}|+k|E_{<0}|\le O(km).
+    \]
+    \del{Thus Dijkstra on $G'$} \fix{Thus \Cref{lem:DAGsssp} on $G'$}\fixref{fix:lem55-dijkstra} takes $O(km\log |V(G')|)=O(km\log n)$ time since $|V(G')|\le (k+1)n$.
+
+    \emph{Correctness.}
+    First, fix $i\in[k+1]$ and let $P'$ be any $s_1\!\to\!u_i$ path in $G'$. Projecting layers and replacing each interlayer edge by its original negative edge yields an $s\!\to\!u$ walk in $G$ of weight at most $w(P')$. Hence $\dist_{G'}(s_1,u_i)\ge \dist_G(s,u)$.
+
+    Conversely, let $p$ be a shortest $s\!\to\!u$ path in $G$. By assumption, $p$ uses at most $k$ negative edges. Deleting these negative edges decomposes $p$ as
+    \[
+      p \;=\; p_1 \oplus p_2 \oplus \cdots \oplus p_z,
+    \]
+    with $z\le k+1$ and each $p_j$ consisting only of nonnegative edges. For each $j\in[z]$, let $p'_j$ be the corresponding path in layer $G_j$ (same vertices, same weight). For each negative edge between $p_j$ and $p_{j+1}$, use the interlayer edge from layer $j$ to $j+1$. Concatenating $p'_1,\ldots,p'_z$ with these interlayer edges yields an $s_1\!\to\!u_z$ path in $G'$ of weight exactly $w(p)=\dist_G(s,u)$. Therefore
+    \[
+      \min_{i}\dist_{G'}(s_1,u_i)\le \dist_G(s,u).
+    \]
+    Combining both directions gives $\dist_G(s,u)=\min_{i}\dist_{G'}(s_1,u_i)$.
+\end{proof}

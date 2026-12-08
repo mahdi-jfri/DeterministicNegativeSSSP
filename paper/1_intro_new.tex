@@ -1,0 +1,218 @@
+\section{Introduction}
+
+In the negative weight single-source shortest paths (SSSP) problem, given an $m$-edge $n$-vertex directed weighted graph $G=(V,E,w)$ with \emph{possibly negative} edge weight $w(e)\in\{-W,\dots,W-1,W\}$ for each $e\in E$ and a source vertex $s\in V$, the goal is to either compute the distance from $s$ to every other vertex or find a negative-weight cycle.
+
+When weights are non-negative, the textbook Dijkstra algorithm takes near-linear $O(m+n\log n)$ time. Another textbook Bellman-Ford algorithm can handle negative weights, but requires much slower $O(mn)$ time. This contrast motivates the search for near-linear time algorithms since 1980s \cite{garbow1985scaling,gabow1989faster,goldberg1995scaling,cohen2017negative,van2020bipartite,axiotis2020circulation,van2021minimum}.
+
+In 2022, two algorithmic breakthroughs happened. Chen et al.~\cite{ChenKLPGS22} gave a randomized algorithm with $m^{1+o(1)}\log W$ time that solves an even more general minimum cost flow problem. Their approach is based on convex optimization and dynamic data structures and was later improved to be deterministic \cite{van2023deterministic,chen2024almost,van2024almost}. However, the dynamic data structures required in this approach are complicated and the $m^{o(1)}$ factor in time seems hard to avoid.
+
+Independently, in the same year, Bernstein, Nanongkai, and Wulff-Nilsen \cite{BernsteinNW25} showed an algorithm with $O(m\log^{8}(n)\log(W))$ time, which is faster, combinatorial, and bypasses complicated dynamic data structures. The follow-up work \cite{BringmannCF23,ashvinkumar2023parallel,li2024bottom,FischerHLRS25} subsequently sped up the time to $O((m+n\log\log n)\log^{2}(n)\log(nW))$. Unfortunately, algorithms in this line of work are inherently randomized.
+
+Until now, there is no deterministic negative weight SSSP algorithm with near-linear $O(m\cdot\mathrm{polylog}(nW))$ time.
+
+\paragraph{Our result.}
+
+We give the first deterministic near-linear algorithm, improving upon both lines of work above. 
+\begin{thm}
+[Deterministic SSSP] \label{thm:main} There is a \emph{deterministic} algorithm solving the negative weight single-source shortest path problem in $O(m\log^{8}n\log(nW))$ time. 
+\end{thm}
+
+To prove \Cref{thm:main}, we introduce a novel graph structure called \emph{path cover}, which we believe will find further applications beyond \Cref{thm:main} itself. We do not optimize the polylogarithmic factor in order to present the clearest version of this new concept. A more relaxed version of path covers can speed up our algorithm to $O(m\log^{5}n\log(nW))$ time. Below, we first define the path covering problem to motivate path covers.
+
+\paragraph{The Path Covering Problem.}
+
+We say a path $p$ is a \emph{$d$-path} if its length is at most $d$, and a subgraph $H\subseteq G$ \emph{covers} $p$ if $p\subseteq E(H)$. A graph $H$ is \emph{$d$-clustered} if every strongly-connected component of $H$ has diameter at most $d$. The negative-weight SSSP problem can be reduced to the following problems. 
+\begin{problem}
+[Covering $d$-Paths with Clustered Subgraphs]\label{prob:path covering}Fix a graph $G$ with \emph{non-negative} weights and $d\ge0$. An adversary chooses an \emph{unknown target} set $P$ of paths of length at most $d$ in $G$ where $|P|=O(n)$. We must choose $\tilde{O}(d)$-clustered subgraphs $G'_{1},\dots,G'_{z}\subseteq G$ where $z=O(\log n)$ such that each path $p\in P$ is covered by some $G'_{i}$. 
+\end{problem}
+
+The frameworks of \cite{ashvinkumar2023parallel} and \cite{FischerHLRS25} showed that a deterministic near-linear time algorithm for \Cref{prob:path covering} implies another one for negative-weight SSSP with $m^{1+o(1)}\log(nW)$ time and $O(m\cdot\mathrm{polylog}(nW))$ time, respectively.
+
+\paragraph{Previous Solutions: Either Randomized or Undirected.}
+
+\Cref{prob:path covering} admits a randomized algorithm with near-linear time via the probabilistic \emph{low-diameter decomposition} (LDD), a powerful primitive \cite{bartal1996probabilistic,miller2013parallel} extended to directed graphs by \cite{BernsteinNW25}. For any $d$, an LDD algorithm samples a $\tilde{O}(d)$-clustered subgraph $G'\subseteq G$ that covers each $d$-path with constnat probability. Thus, $z=O(\log n)$ samples $G'_{1},\dots,G'_{z}$ will cover $|P|=\poly(n)$ unknown target paths with high probability, solving \Cref{prob:path covering}. All prior negative-weight SSSP algorithms with near-linear time \cite{BernsteinNW25,BringmannCF23,ashvinkumar2023parallel,li2024bottom,FischerHLRS25} employ probabilistic LDDs, and, hence, are inherently randomized because of it. 
+
+For deterministic algorithms, \Cref{prob:path covering} is much more difficult. Observe that we must cover \emph{all} exponentially many $d$-paths, as any uncovered path can be picked by the adversary into the target set $P$. Thus, even the \emph{existence} of the solution is highly unclear. 
+
+Yet, in undirected graphs, a deterministic near-linear time algorithm follows directly from efficient constructions of \emph{neighborhood covers} \cite{awerbuch1998near}. This very strong property of neighborhood covers has been used for developing many deterministic algorithms in undirected graphs \cite{awerbuch1998near,ghaffari2019improved,chuzhoy2021decremental,chuzhoy2023new,haeupler2024dynamic,chuzhoy2025fully}. For completeness, we define LDD and neighborhood covers, and explain how they give the solution of \Cref{prob:path covering} in either the randomized or undirected settings in \Cref{sec:previous solution}.
+
+This raises a natural question: is there a \emph{deterministic} algorithm on \emph{directed} graphs for \Cref{prob:path covering}? 
+
+\paragraph{A Barrier for Subgraphs: No Deterministic Algorithm on Directed Graphs.}
+
+Unfortunately, unlike undirected graphs, we show that \Cref{prob:path covering} \emph{cannot} be solved deterministically on directed graphs.
+In fact, even the \emph{total size} of the $\tilde{O}(d)$-clustered subgraphs must be $\tilde{\Omega}(m\sqrt{m})$ in the worst case. Thus, it takes $\tilde{\Omega}(m\sqrt{m})$ time to even write down these subgraphs.
+
+\begin{restatable}[Barrier for Subgraphs] {thm}{barriar}
+\label{thm:barrier}For every $m,\lambda\ge1$, there exists an $O(m)$-edge directed graph $G$ and $d$ such that every collection of $d\lambda$-clustered graphs $G'_{1},\dots,G'_{z}\subseteq G$ covering all $d$-paths in $G$ must have total size $\sum_{i}|E(G'_{i})|=\Omega(m\sqrt{m/\lambda})$. 
+\end{restatable}
+
+See \Cref{sec:barrier} for the proof.
+This barrier seems bad because 
+the only two main tools mentioned above, LDDs and neighborhood covers, naturally only give a collection of $\tilde{O}(d)$-clustered \emph{subgraphs} of $G$ and, hence, must suffer from the barrier of \Cref{thm:barrier}.
+
+\paragraph{Bypassing the Barrier via Projection.}
+
+We bypass the barrier in \Cref{thm:barrier} using a \emph{projection}, instead of subgraphs. A \emph{projection} to $G$ is a graph $G'$ whose vertices of $G'$ are copies of vertices in $G$, and edges of $G'$ may connect the copy $u'$ to $v'$ only if the original vertex $u$ is connected to $v$ in $G$. More formally, there is a mapping $\pi:V(G')\rightarrow V(G)$ where, if $(u',v')\in E(G')$, then $(u=\pi(u'),v=\pi(v'))\in E(G)$.\footnote{That is, $\pi$ is a graph homomorphism.} Intuitively, a projection is formed by ``merging'' subgraphs together. 
+
+Observe that every path $p'=(v'_{1},\dots,v'_{t})$ in $G'$ is mapped to a path $p=(v_{1},\dots v_{t})$ in $G$ where $v_{i}=\pi(v'_{i})$. Here, we say that $p$ is \emph{covered }by $G'$ and $p'$ is a \emph{lift} of $p$. If a projection $G'$ covers all $d$-paths in $G$, then $G'$ is a \emph{$d$-path cover} of $G$. 
+
+As a toy example to illustrate the power of projection, consider a directed unweighted cycle $G$ on $[n]$. 
+Observe that a path $G'=(1,\dots,n,1,\dots n)$ is an $n$-path cover of $G$, which is a $0$-clustered graph, i.e., a DAG. In contrast, any collection of $0$-clustered subgraphs $G'_{1},\dots,G'_{z}\subseteq G$ cannot cover any $n$-path of $G$. Otherwise, it would introduce a cycle in $G'_{i}$. See \Cref{fig:projection} for another example where subgraphs require larger total size than a projection.
+
+\begin{figure}
+
+\tikzset{
+	dot/.style={circle,draw,minimum size=6pt,inner sep=0pt},
+	a/.style={dot,fill=red!80},
+	b/.style={dot,fill=green!70!black},
+	c/.style={dot,fill=blue!70!black},
+	d/.style={dot,fill=black},
+	>={Latex}
+}
+
+\newcommand{\AB}[3]{%
+	\node[a,label=left:{$a$}] (#3a) at (#1,#2) {};
+	\node[b,label=left:{$b$}] (#3b) at (#1,#2-0.9) {};
+	\draw[->] (#3a) -- (#3b);
+	\draw[->] (#3b) -- (#3a);
+}
+\newcommand{\ABname}[5]{%
+	\node[a,label=left:{#4}] (#3a) at (#1,#2) {};
+	\node[b,label=left:{#5}] (#3b) at (#1,#2-0.9) {};
+	\draw[->] (#3a) -- (#3b);
+	\draw[->] (#3b) -- (#3a);
+}
+\newcommand{\DC}[3]{%
+	\node[d,label=right:{$d$}] (#3d) at (#1,#2) {};
+	\node[c,label=right:{$c$}] (#3c) at (#1,#2-0.9) {};
+	\draw[->] (#3d) -- (#3c);
+	\draw[->] (#3c) -- (#3d);
+}
+\newcommand{\DCname}[5]{%
+	\node[d,label=right:{#4}] (#3d) at (#1,#2) {};
+	\node[c,label=right:{#5}] (#3c) at (#1,#2-0.9) {};
+	\draw[->] (#3d) -- (#3c);
+	\draw[->] (#3c) -- (#3d);
+}
+
+\newcommand{\ABone}[3]{%
+	\node[a,label=left:{$a$}] (#3a) at (#1,#2) {};
+	\node[b,label=left:{$b$}] (#3b) at (#1,#2-0.9) {};
+	\draw[->] (#3a) -- (#3b);
+}
+\newcommand{\ABoneName}[5]{%
+	\node[a,label=left:{#4}] (#3a) at (#1,#2) {};
+	\node[b,label=left:{#5}] (#3b) at (#1,#2-0.9) {};
+	\draw[->] (#3a) -- (#3b);
+}
+\newcommand{\DCcd}[3]{%
+	\node[d,label=right:{$d$}] (#3d) at (#1,#2) {};
+	\node[c,label=right:{$c$}] (#3c) at (#1,#2-0.9) {};
+	\draw[->] (#3c) -- (#3d);
+}
+
+\newcommand{\Aonly}[3]{\node[a,label=left:{$a$}] (#3) at (#1,#2) {};}
+\newcommand{\Bonly}[3]{\node[b,label=left:{$b$}] (#3) at (#1,#2) {};}
+\newcommand{\Conly}[3]{\node[c,label=right:{$c$}] (#3) at (#1,#2) {};}
+\newcommand{\Donly}[3]{\node[d,label=right:{$d$}] (#3) at (#1,#2) {};}
+
+\centering{
+	\begin{tikzpicture}[x=1.4cm,y=1.4cm]
+		
+		\begin{scope}[xshift=0cm,yshift=0cm]
+			\AB{0}{1}{L}
+			\DC{1}{1}{R}
+			\draw[->] (Lb) -- (Rc);                 %
+			\draw[->] (Rd) -- (La);                 %
+			\node at (0.5,-0.2) {$G$};
+		\end{scope}
+		
+		\begin{scope}[xshift=4.5cm,yshift=0cm]
+			\ABoneName{0}{1}{Aone}{$a'$}{$b'$}      %
+			\DCname{1}{1}{Mid}{$d'$}{$c'$}          %
+			\ABname{2}{1}{Atwo}{$a''$}{$b''$}       %
+			\node[c,label=right:{$c''$}] (Ctwo) at (3,0.1) {};
+			\draw[->] (Aoneb) -- (Midc);            %
+			\draw[->,bend left=-35] (Midd) to (Atwoa); %
+			\draw[->] (Atwob) -- (Ctwo);            %
+			\node at (1.5,-0.2) {$G'$};
+		\end{scope}
+		
+		\begin{scope}[yshift=-2.5cm]
+			\begin{scope}[xshift=0cm]
+				\ABone{0}{1}{L}
+				\DCcd{1}{1}{R}
+				\draw[->] (Lb) -- (Rc);               %
+				\node at (0.5,-0.2) {$G'_1$};
+			\end{scope}
+			
+			\begin{scope}[xshift=3cm]
+				\AB{0}{1}{L}
+				\DC{1}{1}{R}
+				\draw[->] (Rd) -- (La);               %
+				\node at (0.5,-0.2) {$G'_2$};
+			\end{scope}
+			
+			\begin{scope}[xshift=6cm]
+				\Aonly{0}{1}{aonly}
+				\Bonly{0}{0.1}{bonly}
+				\DC{1}{1}{R}
+				\draw[->] (bonly) -- (Rc);            %
+				\draw[->] (Rd) -- (aonly);            %
+				\node at (0.5,-0.2) {$G'_3$};
+			\end{scope}
+			
+			\begin{scope}[xshift=9cm]
+				\AB{0}{1}{L}
+				\Conly{1}{0.1}{conly}
+				\Donly{1}{1}{donly}
+				\draw[->] (Lb) -- (conly);            %
+				\draw[->] (donly) -- (La);            %
+				\node at (0.5,-0.2) {$G'_4$};
+			\end{scope}
+		\end{scope}
+		
+	\end{tikzpicture}
+}
+
+
+    
+\caption{At the top right, $G'$ is a $1$-clustered \emph{projection} to $G$ that covers all $3$-paths in $G$.
+At the second row,
+$G'_1,G'_2,G'_3,G'_4$ are $1$-clustered \emph{subgraphs} of $G$ that cover all $3$-paths in $G$.}
+\label{fig:projection}
+\end{figure}
+
+As our main technical contribution, we show how projection can bypass the the barrier from \Cref{thm:barrier} for subgraphs: while some graph requires $\tilde{O}(d)$-clustered subgraphs of total size $\tilde{\Omega}(m\sqrt{m})$ to cover all $d$-paths, we show that every graph $G$ admits a $\tilde{O}(d)$-clustered projection $G'$ to $G$ of linear size that covers all $d$-paths. 
+
+
+
+
+\begin{thm}
+[Covering $d$-Paths with Clustered Projection]\label{thm:path cover intro}Given a graph $G$ with \emph{non-negative} weights and $d\ge0$, there exists a projection $G'$ to $G$ where $G'$ is a $O(d\log^{6}n)$-clustered graph of size $|E(G')|\le(1+\frac{1}{\log n})|E(G)|$ that covers all $d$-paths of $G$. Moreover, $G'$ can be deterministically computed in $O(m\delm{\log^{4}}\fix{\log^{5}}n)$\fixnote{fix:thm45-time}{In the proof of Lemma~4.10, each edge access in Dijkstra's algorithm takes $O(\log n)$ time with a binary heap, giving running time $\log(\deg_G(A)+2)\cdot O(\log n\cdot\deg_G(A)/\eps)$ rather than $\log(\deg_G(A))\cdot O(\deg_G(A)/\eps)$. This adds a factor of $\log n$ to the time bounds of Lemma~4.10, Theorem~4.5, Theorem~1.3 (at $\lambda=10000\log^6 n$), and Section~5.3.} time.
+\end{thm}
+
+In other words, $G'$ is a $d$-path cover which is a $\tilde{O}(d)$-clustered graph of size $(1+\frac{1}{\log n})|E(G)|$. Importantly, this size bound is even stronger than that of the known randomized LDD-based approach, which requires the total size of $O(|E(G)|\log n)$. 
+
+
+
+Finally, we obtain our SSSP algorithm \Cref{thm:main} by showing that the reduction of \cite{ashvinkumar2023parallel} from negative-weight SSSP to \Cref{prob:path covering} extends from subgraphs to projections.
+By replacing the randomized LDD with the deterministic projection from  \Cref{thm:path cover intro}, we simultaneously derandomize their algorithm and speed up the time from $m^{1+o(1)}$ to near-linear. 
+
+This speed-up crucially exploits our size bound of $(1+\frac{1}{\log n})|E(G)|$. Thus, when the algorithm makes $O(\log n)$-depth recursion, the total size blow-up is at most a constant factor as $(1+\frac{1}{\log n})^{O(\log n)}|E(G)|=O(|E(G)|)$.
+In contrast, the LDD-based approach gives subgraphs of total size $O(|E(G)|\log n)$. The $O(\log n)$ blow-up per level causes their $m^{1+o(1)}$ running time in \cite{ashvinkumar2023parallel}.\footnote{The projection from \Cref{thm:path cover intro} can derandomize \cite{FischerHLRS25}, too. Here, a more relaxed size bound of $|E(G')|=O(|E(G)| \log n)$ is sufficient but 
+their framework additionally requires that every SCC of $G'$ contains no duplicated copies of vertices. Although our projection $G'$ \emph{does} satisfy this property, the overall argument is more complicated, and we do not want to impose such restrictions on the definition of path cover. So, we choose to present a derandomization of  \cite{ashvinkumar2023parallel} in this paper.}
+
+Path covers can be viewed as a deterministic counterpart of LDD in directed graphs, similar to how neighborhood cover is a deterministic counterpart of LDD in undirected graphs. Since neighborhood covers have been a powerful tool in undirected graphs, we believe \Cref{thm:main} is only the first of many applications of path covers.
+
+
+
+
+
+\paragraph{Related works.}
+In the setting of  \emph{undirected} graphs, the idea of simplifying a graph $G$ via another graph $G'$, that makes copies of the vertices of the original graph $G$ and connects them together, appeared in the \emph{clan embedding} of \cite{filtser2021clan} and the \emph{copy tree embedding} of
+\cite{haepler2022adaptive}.
+
+\paragraph{Independent work.}
+In an independent work, Li~\cite{li25_det} also obtains a near-linear time deterministic algorithm for negative-weight shortest paths. He defines a new variant of \emph{padded decomposition} which can be of independent interest. In constructing our path cover, we perform a similar graph decomposition.

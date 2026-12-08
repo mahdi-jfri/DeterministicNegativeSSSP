@@ -1,0 +1,145 @@
+\newcommand{\etalchar}[1]{$^{#1}$}
+\begin{thebibliography}{VDBCK{\etalchar{+}}24}
+
+\bibitem[ABC{\etalchar{+}}23]{ashvinkumar2023parallel}
+Vikrant Ashvinkumar, Aaron Bernstein, Nairen Cao, Christoph Grunau, Bernhard Haeupler, Yonggang Jiang, Danupon Nanongkai, and Hsin~Hao Su.
+\newblock Parallel and distributed exact single-source shortest paths with negative edge weights.
+\newblock {\em arXiv preprint arXiv:2303.00811}, 2023.
+
+\bibitem[ABCP98]{awerbuch1998near}
+Baruch Awerbuch, Bonnie Berger, Lenore Cowen, and David Peleg.
+\newblock Near-linear time construction of sparse neighborhood covers.
+\newblock {\em SIAM Journal on Computing}, 28(1):263--277, 1998.
+
+\bibitem[AMV20]{axiotis2020circulation}
+Kyriakos Axiotis, Aleksander Madry, and Adrian Vladu.
+\newblock Circulation control for faster minimum cost flow in unit-capacity graphs.
+\newblock In {\em 2020 IEEE 61st Annual Symposium on Foundations of Computer Science (FOCS)}, pages 93--104. IEEE, 2020.
+
+\bibitem[Bar96]{bartal1996probabilistic}
+Yair Bartal.
+\newblock Probabilistic approximation of metric spaces and its algorithmic applications.
+\newblock In {\em Proceedings of 37th Conference on Foundations of Computer Science}, pages 184--193. IEEE, 1996.
+
+\bibitem[BCF23]{BringmannCF23}
+Karl Bringmann, Alejandro Cassis, and Nick Fischer.
+\newblock Negative-weight single-source shortest paths in near-linear time: Now faster!
+\newblock In {\em {FOCS}}, pages 515--538. {IEEE}, 2023.
+
+\bibitem[BNW25]{BernsteinNW25}
+Aaron Bernstein, Danupon Nanongkai, and Christian Wulff{-}Nilsen.
+\newblock Negative-weight single-source shortest paths in near-linear time.
+\newblock {\em Commun. {ACM}}, 68(2):87--94, 2025.
+\newblock First announced at FOCS'22.
+
+\bibitem[Chu21]{chuzhoy2021decremental}
+Julia Chuzhoy.
+\newblock Decremental all-pairs shortest paths in deterministic near-linear time.
+\newblock In {\em Proceedings of the 53rd Annual ACM SIGACT Symposium on Theory of Computing}, pages 626--639, 2021.
+
+\bibitem[CKL{\etalchar{+}}22]{ChenKLPGS22}
+Li~Chen, Rasmus Kyng, Yang~P. Liu, Richard Peng, Maximilian~Probst Gutenberg, and Sushant Sachdeva.
+\newblock Maximum flow and minimum-cost flow in almost-linear time.
+\newblock In {\em {FOCS}}, pages 612--623. {IEEE}, 2022.
+
+\bibitem[CKL{\etalchar{+}}24]{chen2024almost}
+Li~Chen, Rasmus Kyng, Yang~P Liu, Simon Meierhans, and Maximilian Probst~Gutenberg.
+\newblock Almost-linear time algorithms for incremental graphs: Cycle detection, sccs, st shortest path, and minimum-cost flow.
+\newblock In {\em Proceedings of the 56th Annual ACM Symposium on Theory of Computing}, pages 1165--1173, 2024.
+
+\bibitem[CMSV17]{cohen2017negative}
+Michael~B Cohen, Aleksander Madry, Piotr Sankowski, and Adrian Vladu.
+\newblock Negative-weight shortest paths and unit capacity minimum cost flow in $o(m^{10/7} log w)$ time.
+\newblock In {\em Proceedings of the Twenty-Eighth Annual ACM-SIAM Symposium on Discrete Algorithms}, pages 752--771. SIAM, 2017.
+
+\bibitem[CP25]{chuzhoy2025fully}
+Julia Chuzhoy and Merav Parter.
+\newblock Fully dynamic algorithms for graph spanners via low-diameter router decomposition.
+\newblock In {\em Proceedings of the 2025 Annual ACM-SIAM Symposium on Discrete Algorithms (SODA)}, pages 785--823. SIAM, 2025.
+
+\bibitem[CZ23]{chuzhoy2023new}
+Julia Chuzhoy and Ruimin Zhang.
+\newblock A new deterministic algorithm for fully dynamic all-pairs shortest paths.
+\newblock In {\em Proceedings of the 55th Annual ACM Symposium on Theory of Computing}, pages 1159--1172, 2023.
+
+\bibitem[FHL{\etalchar{+}}25]{FischerHLRS25}
+Nick Fischer, Bernhard Haeupler, Rustam Latypov, Antti Roeyskoe, and Aurelio~L. Sulser.
+\newblock A simple parallel algorithm with near-linear work for negative-weight single-source shortest path.
+\newblock In {\em {SOSA}}, pages 216--225. {SIAM}, 2025.
+
+\bibitem[FL21]{filtser2021clan}
+Arnold Filtser and Hung Le.
+\newblock Clan embeddings into trees, and low treewidth graphs.
+\newblock In {\em Proceedings of the 53rd Annual ACM SIGACT Symposium on Theory of Computing}, pages 342--355, 2021.
+
+\bibitem[Gar85]{garbow1985scaling}
+Harold~N Garbow.
+\newblock Scaling algorithms for network problems.
+\newblock {\em Journal of Computer and System Sciences}, 31(2):148--168, 1985.
+
+\bibitem[Gol95]{goldberg1995scaling}
+Andrew~V Goldberg.
+\newblock Scaling algorithms for the shortest paths problem.
+\newblock {\em SIAM Journal on Computing}, 24(3):494--504, 1995.
+
+\bibitem[GP19]{ghaffari2019improved}
+Mohsen Ghaffari and Julian Portmann.
+\newblock Improved network decompositions using small messages with applications on mis, neighborhood covers, and beyond.
+\newblock In {\em 33rd International Symposium on Distributed Computing (DISC 2019)}, pages 18--1. Schloss Dagstuhl--Leibniz-Zentrum f{\"u}r Informatik, 2019.
+
+\bibitem[GT89]{gabow1989faster}
+Harold~N Gabow and Robert~E Tarjan.
+\newblock Faster scaling algorithms for network problems.
+\newblock {\em SIAM Journal on Computing}, 18(5):1013--1036, 1989.
+
+\bibitem[HHZ22]{haepler2022adaptive}
+Bernhard Haepler, D~Ellis Hershkowitz, and Goran Zuzic.
+\newblock Adaptive-adversary-robust algorithms via small copy tree embeddings.
+\newblock In {\em 30th Annual European Symposium on Algorithms (ESA 2022)}, volume 244, page~63. Schloss Dagstuhl-Leibniz-Zentrum f{\"u}r Informatik, 2022.
+
+\bibitem[HLS24]{haeupler2024dynamic}
+Bernhard Haeupler, Yaowei Long, and Thatchaphol Saranurak.
+\newblock Dynamic deterministic constant-approximate distance oracles with $n^{\eps}$ worst-case update time.
+\newblock In {\em 2024 IEEE 65th Annual Symposium on Foundations of Computer Science (FOCS)}, pages 2033--2044. IEEE, 2024.
+
+\bibitem[Joh77]{Johnson77}
+Donald~B. Johnson.
+\newblock Efficient algorithms for shortest paths in sparse networks.
+\newblock {\em J. {ACM}}, 24(1):1--13, 1977.
+
+\bibitem[Li25]{li25_det}
+Jason Li.
+\newblock Deterministic padded decompositions and negative-weight shortest paths.
+\newblock 2025.
+
+\bibitem[LM24]{li2024bottom}
+Jason Li and Connor Mowry.
+\newblock A bottom-up algorithm for negative-weight sssp with integrated negative cycle finding.
+\newblock {\em arXiv preprint arXiv:2411.19449}, 2024.
+
+\bibitem[MPX13]{miller2013parallel}
+Gary~L Miller, Richard Peng, and Shen~Chen Xu.
+\newblock Parallel graph decompositions using random shifts.
+\newblock In {\em Proceedings of the twenty-fifth annual ACM symposium on Parallelism in algorithms and architectures}, pages 196--203, 2013.
+
+\bibitem[VDBCK{\etalchar{+}}23]{van2023deterministic}
+Jan Van Den~Brand, Li~Chen, Rasmus Kyng, Yang~P Liu, Richard Peng, Maximilian~Probst Gutenberg, Sushant Sachdeva, and Aaron Sidford.
+\newblock A deterministic almost-linear time algorithm for minimum-cost flow.
+\newblock In {\em 2023 IEEE 64th Annual Symposium on Foundations of Computer Science (FOCS)}, pages 503--514. IEEE, 2023.
+
+\bibitem[VDBCK{\etalchar{+}}24]{van2024almost}
+Jan Van Den~Brand, Li~Chen, Rasmus Kyng, Yang~P Liu, Simon Meierhans, Maximilian~Probst Gutenberg, and Sushant Sachdeva.
+\newblock Almost-linear time algorithms for decremental graphs: Min-cost flow and more via duality.
+\newblock In {\em 2024 IEEE 65th Annual Symposium on Foundations of Computer Science (FOCS)}, pages 2010--2032. IEEE, 2024.
+
+\bibitem[VDBLL{\etalchar{+}}21]{van2021minimum}
+Jan Van Den~Brand, Yin~Tat Lee, Yang~P Liu, Thatchaphol Saranurak, Aaron Sidford, Zhao Song, and Di~Wang.
+\newblock Minimum cost flows, mdps, and $\ell_1$-regression in nearly linear time for dense instances.
+\newblock In {\em Proceedings of the 53rd Annual ACM SIGACT Symposium on Theory of Computing}, pages 859--869, 2021.
+
+\bibitem[vdBLN{\etalchar{+}}20]{van2020bipartite}
+Jan van~den Brand, Yin-Tat Lee, Danupon Nanongkai, Richard Peng, Thatchaphol Saranurak, Aaron Sidford, Zhao Song, and Di~Wang.
+\newblock Bipartite matching in nearly-linear time on moderately dense graphs.
+\newblock In {\em 2020 IEEE 61st Annual Symposium on Foundations of Computer Science (FOCS)}, pages 919--930. IEEE, 2020.
+
+\end{thebibliography}

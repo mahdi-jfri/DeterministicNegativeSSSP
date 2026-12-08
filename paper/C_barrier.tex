@@ -1,0 +1,393 @@
+
+
+\section{A Barrier for Covering Paths via Subgraphs}
+\label{sec:barrier}
+
+In this section, we prove \Cref{thm:barrier}.
+\barriar*
+
+Fix $m,\lambda \ge 1$. We will build a directed graph $G$ with $O(m)$ edges and a distance parameter $d$.
+
+\medskip
+\textbf{Step 1: choose parameters.}
+Let
+\[
+L := \bigl\lfloor \sqrt{m/\lambda} \bigr\rfloor
+\quad\text{and}\quad
+d := 2 + 3L .
+\]
+So $L = \Theta(\sqrt{m/\lambda})$ and $d = \Theta(\sqrt{m/\lambda})$.
+
+We will also use one more parameter
+\[
+R := 2 d \lambda .
+\]
+Note that $R > d\lambda$ by construction.
+
+\medskip
+\textbf{Step 2: ladder gadget.}
+Create vertices $a_1, a_2, \dots, a_{L+1}$. For each layer $j=1,\dots,L$ do:
+\begin{itemize}
+  \item create $R$ new vertices $w_{j,1},\dots,w_{j,R}$,
+  \item add the directed cycle
+  \[
+    w_{j,1} \to w_{j,2} \to \cdots \to w_{j,R} \to w_{j,1},
+  \]
+  \item add edges $a_j \to w_{j,r}$ for every $r \in [R]$,
+  \item add edges $w_{j,r} \to a_{j+1}$ for every $r \in [R]$.
+\end{itemize}
+Thus, to “go through” layer $j$ you can do
+\[
+a_j \to w_{j,r} \to w_{j,r+1} \to a_{j+1},
+\]
+which is 3 edges.
+
+The number of edges in one layer is
+\[
+R \text{ (cycle)} + R \text{ (entries)} + R \text{ (exits)} = 3R = 3 \cdot 2 d \lambda = 6 d \lambda.
+\]
+Since there are $L$ layers, the total number of edges in the ladder is
+\[
+6 d \lambda \cdot L = 6 (2 + 3L) \lambda L = O(\lambda L^2) = O(\lambda \cdot (m/\lambda)) = O(m).
+\]
+
+\medskip
+\textbf{Key property of the ladder.}
+Let $H$ be any subgraph of $G$ whose SCCs all have diameter at most $d\lambda$. Consider a fixed layer $j$.
+If $H$ contained all $R$ edges of the directed cycle of layer $j$, then that SCC would have directed diameter $R-1 \ge d\lambda$, contradicting that $H$ is $d\lambda$-clustered.
+Hence:  For every $d\lambda$-clustered subgraph $H$ and every layer $j\in[L]$, $H$ omits at least one edge of that layer's cycle.
+
+\medskip
+\textbf{Step 3: star in front of the ladder.}
+Add a special vertex $r$ (the center of the star) and add the edge $r \to a_1$.
+Then add
+\[
+M := \bigl\lfloor m/20 \bigr\rfloor
+\]
+new vertices $s_1,\dots,s_M$ and add star edges
+\[
+s_t \to r \quad \text{for } t=1,\dots,M.
+\]
+This adds $M+1 = O(m)$ edges. Since the ladder already cost $O(m)$ edges, the whole graph $G$ has $O(m)$ edges.
+
+\medskip
+\textbf{Step 4: the $d$-paths we care about.}
+Consider a path that:
+\begin{enumerate}
+  \item starts with some star edge $s_t \to r$,
+  \item then takes $r \to a_1$,
+  \item then for each layer $j=1,\dots,L$ takes a 3-edge traversal
+  \[
+  a_j \to w_{j,r_j} \to w_{j,r_j+1} \to a_{j+1}.
+  \]
+\end{enumerate}
+This path has length
+\[
+1 \;(\text{star}) \;+\; 1 \;(\text{to } a_1) \;+\; 3L \;=\; 2 + 3L \;=\; d.
+\]
+So these are exactly $d$-paths in $G$.
+
+\medskip
+\textbf{Step 5: diagonalization for one star edge.}
+Let $\{G'_1,\dots,G'_z\}$ be any collection of $d\lambda$-clustered subgraphs of $G$ that covers all $d$-paths.
+
+Fix one star edge $e_t := s_t \to r$.
+Define
+\[
+I_t := \{\, i \in [z] : e_t \in E(G'_i) \,\}.
+\]
+We claim that
+\begin{equation}
+\label{eq:It-large}
+|I_t| \;\ge\; L.
+\end{equation}
+
+Suppose toward a contradiction that $|I_t| = q < L$.
+For each $i \in I_t$, for every layer $j$ it omits at least one cycle edge in that layer.
+Since $q<L$, we can pick for every $i \in I_t$ a \emph{distinct} layer $\ell(i) \in [L]$ and let $f_i$ be one cycle edge in layer $\ell(i)$ that $G'_i$ omits.
+
+Now we build a $d$-path $P$ as in Step~4, but with the following extra choice:
+in layer $\ell(i)$ we force the traversal to \emph{use} exactly the edge $f_i$, and in all other layers we traverse arbitrarily.
+This is a valid $d$-path because every layer allows us to pick any two consecutive cycle vertices.
+
+By construction:
+\begin{itemize}
+  \item If $i \notin I_t$, then $G'_i$ does not contain the first edge $e_t$, so $P \nsubseteq G'_i$.
+  \item If $i \in I_t$, then $G'_i$ does not contain $f_i$ (by choice), and $P$ uses $f_i$, so again $P \nsubseteq G'_i$.
+\end{itemize}
+Thus $P$ is a $d$-path that is not contained in any $G'_i$, contradicting the assumption that the family covers all $d$-paths.
+Therefore \eqref{eq:It-large} holds.
+
+\medskip
+\textbf{Step 6: counting.}
+For each of the $M = \Theta(m)$ star edges $e_t$ we have found at least $L$ subgraphs that contain it.
+So the total number of \emph{edge--subgraph incidences} is at least
+\[
+\sum_{t=1}^M |I_t| \;\ge\; M \cdot L.
+\]
+But
+\[
+\sum_{i=1}^z |E(G'_i)|
+\]
+counts all edge--subgraph incidences (each time an edge appears in some $G'_i$ it is counted once).
+Hence
+\[
+\sum_{i=1}^z |E(G'_i)| \;\ge\; M \cdot L.
+\]
+
+Finally, $M = \Theta(m)$ and $L = \Theta\bigl(\sqrt{m/\lambda}\bigr)$, so
+\[
+\sum_{i=1}^z |E(G'_i)|
+\;\ge\; \Omega(m) \cdot \Omega\bigl(\sqrt{m/\lambda}\bigr)
+\;=\; \Omega\bigl(m \sqrt{m/\lambda}\bigr),
+\]
+which is exactly the desired lower bound.
+
+This completes the proof.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\endinput
+
+
+
+
+
+\section{A Superlinear Barrier via Local-Capacity Boxes}
+\label{sec:barrier-superlinear}
+
+We prove that for a suitable directed graph $G$ on $n$ vertices and $m=\Theta(n)$ edges,
+every collection of $K$-clustered subgraphs covering all length-$d$ paths must have total
+size at least $n^{1+\varepsilon}$ for some absolute constant $\varepsilon>0$ when
+$K=\lambda d$ with $\lambda=\Theta(1)$.
+
+\paragraph{Preliminaries.}
+A subgraph $H\subseteq G$ is \emph{$K$-clustered} if the directed diameter of every strongly
+connected component (SCC) of $H$ is at most $K$. A family $H_1,\dots,H_z\subseteq G$
+\emph{covers} a set $\mathcal{P}$ of walks if every $P\in\mathcal{P}$ is contained in some $H_i$.
+
+\subsection{The gadget}
+Fix $n$ large and a constant $\lambda\ge 1$. Choose parameters
+\[
+\ell := \left\lfloor n^{1/3} \right\rfloor, \qquad
+K := 12\lambda\,\ell, \qquad
+q := \left\lfloor \tfrac{K}{12}\right\rfloor, \qquad
+r := \left\lfloor \tfrac{n}{c\,\ell^2 q}\right\rfloor ,
+\]
+for a sufficiently large absolute constant $c$ so that all floorings are valid, and set
+\[
+M := r\,q, \qquad d := 12\ell .
+\]
+Note that $K=\lambda d$ and
+\(
+n=\Theta(\ell M)=\Theta(\ell r q).
+\)
+
+\paragraph{Box $B_j$.}
+For each $j\in[\ell]$ we create a \emph{box} $B_j$ with the following vertices and edges.
+\begin{itemize}[leftmargin=1.25em]
+\item \textbf{Islands.} There are $r$ islands $I_{j,1},\dots,I_{j,r}$; each $I_{j,t}$ is a directed cycle
+on $q$ vertices (clockwise orientation only).
+\item \textbf{Portals.} We add two portal vertices $u_j,v_j$ and the edges
+$u_j\to x$ and $x\to v_j$ for every $x\in \bigcup_{t=1}^{r} I_{j,t}$.
+\item \textbf{No cross-island internal edges.} Inside $B_j$ there are no edges between different islands.
+\end{itemize}
+Let $G$ be the union of all boxes $B_1,\dots,B_\ell$, together with the chain edges
+$v_j\to u_{j+1}$ for $j=1,\dots,\ell-1$. No other edges are present.
+Clearly $|V(G)|=\Theta(\ell rq)=\Theta(n)$ and $|E(G)|=\Theta(\ell rq)=\Theta(n)$.
+
+\paragraph{Length-$d$ paths (``snakes'').}
+In each box $B_j$, choose an island index $t_j\in[r]$ and two consecutive vertices
+$a_j\to b_j$ on the cycle of $I_{j,t_j}$. The walk
+\[
+u_1\to a_1\to b_1\to v_1\to u_2\to a_2\to b_2\to v_2\to \cdots \to u_\ell\to a_\ell\to b_\ell\to v_\ell
+\]
+has length $12\ell-1\le d$. We call these \emph{snakes}. The number of snakes is
+\((rq\cdot q)^\ell = (r q^2)^\ell\), but for the counting below it is enough to note that there are
+at least \((r q)^\ell=M^\ell\) distinct snakes (e.g., by fixing $b_j$ as the successor of $a_j$).
+
+\subsection{Local capacity enforced by $K$-clustering}
+Fix a $K$-clustered subgraph $H\subseteq G$ and a box index $j$.
+Let $A:=\{a\in \bigcup_t I_{j,t} : (u_j\to a)\in E(H)\}$ and
+$B:=\{b\in \bigcup_t I_{j,t} : (b\to v_j)\in E(H)\}$ be the sets of exposed inports/outports in $B_j$,
+and let
+\[
+F := \{ (a\to b) \in E(B_j) : a\in A,\ b\in B \}.
+\]
+Thus $|F|$ is exactly the number of island-edges inside $B_j$ that $H$ can use to cover the
+$B_j$-piece of a snake.
+
+\begin{lemma}[Local capacity]
+\label{lem:capacity}
+For every $K$-clustered $H\subseteq G$ and every $j$,
+\(
+|F| \le 2q \le K/6.
+\)
+\end{lemma}
+
+\begin{proof}
+Partition $A$ and $B$ by islands: $A=\bigsqcup_{t=1}^r A_t$ and $B=\bigsqcup_{t=1}^r B_t$ where
+$A_t:=A\cap I_{j,t}$ and $B_t:=B\cap I_{j,t}$.
+Since the only internal edges present in $B_j$ lie \emph{within} islands, we have
+\(
+F=\bigsqcup_{t=1}^r F_t
+\)
+with \(F_t := \{(a\to b)\in E(I_{j,t}): a\in A_t,\ b\in B_t\}\) and therefore
+\(
+|F|=\sum_{t=1}^r |F_t|.
+\)
+
+Fix any island $I_{j,t}$. If both $A_t$ and $B_t$ are nonempty, then $H$ contains
+some $a\in I_{j,t}$ with $u_j\to a$ and some $b\in I_{j,t}$ with $b\to v_j$, and also at least one
+directed cycle edge of $I_{j,t}$ (otherwise $F_t=\emptyset$ and there is nothing to prove).
+Hence the vertices of $I_{j,t}$ used by $H$ form a strongly connected subgraph of $H$
+(isomorphic to a directed path or a directed cycle on a subset of the $q$ cycle vertices),
+and its directed diameter is at least the length of the longest directed path contained in $H\cap I_{j,t}$.
+
+But $H$ is $K$-clustered and the only edges among the vertices of $I_{j,t}$ come from the
+length-$q$ directed cycle. Therefore $H\cap I_{j,t}$ cannot contain a directed path longer than $K$
+and, in particular, it can contain at most $K$ \emph{consecutive} cycle edges.
+Since $q=\lfloor K/12\rfloor$, any such subgraph contains at most $2q$ cycle edges:
+either a directed path on at most $K$ edges (at most $K\le 12q$ edges, whence
+at most $2q$ edges that are simultaneously tails in $F_t$ and heads in $F_t$),
+or a directed cycle on at most $K$ edges (and again at most $2q$ ordered edges).
+Hence $|F_t|\le 2q$ for every $t$, and consequently
+\(|F|=\sum_t |F_t|\le 2q\).
+The inequality \(2q\le K/6\) holds by definition of \(q\).
+\end{proof}
+
+\subsection{Counting and lower bound on the total size}
+Let $H_1,\dots,H_z\subseteq G$ be $K$-clustered subgraphs that cover all length-$d$ snakes.
+For each $i$ and $j$, define $F_{i,j}$ in box $B_j$ as above. By Lemma~\ref{lem:capacity},
+\(|F_{i,j}|\le 2q\) for all \(i,j\).
+A snake covered by $H_i$ must choose, in each box $j$, its internal edge from $F_{i,j}$, hence
+$H_i$ covers at most $\prod_{j=1}^{\ell}|F_{i,j}| \le (2q)^\ell$ snakes.
+Since there are at least $M^\ell=(rq)^\ell$ snakes in total, we get
+\[
+(rq)^\ell \;\le\; \sum_{i=1}^z \prod_{j=1}^{\ell}|F_{i,j}| \;\le\; z\,(2q)^\ell
+\qquad\Longrightarrow\qquad
+z \;\ge\; \left(\frac{r}{2}\right)^{\!\ell}.
+\]
+Any $H_i$ that covers at least one snake must, in each box $j$, contain
+at least one inport, one island edge, and one outport; therefore $|E(H_i)|\ge 3\ell$,
+and hence
+\[
+\sum_{i=1}^z |E(H_i)| \;\ge\; 3\ell\,z \;\ge\; 3\ell\left(\frac{r}{2}\right)^{\!\ell}.
+\]
+
+\paragraph{Translating to $n$.}
+Recall $n=\Theta(\ell r q)$ with $q=\Theta(K)=\Theta(\ell)$ and \(r=\Theta\!\big(\frac{n}{\ell^2 q}\big)=\Theta\!\big(\frac{n}{\ell^3}\big)\).
+With $\ell=\Theta(n^{1/3})$ we have $r=\Theta(n^{1/3})$ and thus
+\[
+\sum_{i=1}^z |E(H_i)|
+\;\ge\; n^{\,\Omega(1)} \cdot \ell
+\;=\; \Omega\!\big(n^{4/3}\big).
+\]
+Since $m=\Theta(n)$, this yields the desired superlinear barrier $\sum_i |E(H_i)|\ge n^{1+\varepsilon}$
+with $\varepsilon=1/3$ (and slightly larger $\varepsilon$ obtainable by retuning constants).
+\qedhere
+
+
+
+
+
+
+
+
+\section{A Barrier for Covering Paths via Subgraphs}
+\label{sec:barrier}
+
+We prove \Cref{thm:barrier} in this section.
+
+\paragraph{Construction.}
+Fix $n,\lambda\ge 1$ and set
+\[
+\ell := \Big\lfloor\sqrt{\frac{n}{48\lambda}}\Big\rfloor,\qquad
+M := 8\lambda\ell+1,\qquad d := 4\ell,\qquad K:=\lambda d = 4\lambda\ell .
+\]
+Build $G$ as follows. For each $j\in[\ell]$, let $B_j$ be a clockwise directed cycle on $M$ vertices. Add two portals $u_j,v_j$ and all inports $u_j\to x$ and outports $x\to v_j$ for $x\in V(B_j)$. Add chain edges $v_j\to u_{j+1}$ for $j=1,\dots,\ell-1$. No other edges are present. Then $|V(G)|,|E(G)|=\Theta(\lambda\ell^2)=\Theta(m)$ and $M-1=8\lambda\ell>K$.
+
+\paragraph{Length-$d$ snakes.}
+Choosing one internal edge $e_j=(a_j\!\to b_j)\in E(B_j)$ for each $j$ yields the walk
+\[
+u_1\to a_1 \xrightarrow{e_1} b_1 \to v_1 \to u_2 \to a_2 \xrightarrow{e_2} b_2 \to v_2 \to \cdots
+\to u_\ell \to a_\ell \xrightarrow{e_\ell} b_\ell \to v_\ell,
+\]
+which has length $4\ell-1\le d$. We call these \emph{snakes}. There are $M^\ell$ snakes.
+
+\paragraph{Step 1: the number of nontrivial subgraphs $z\ge \ell+1$.}
+Let $G'_1,\dots,G'_z\subseteq G$ be the \emph{nontrivial} $K$–clustered subgraphs (those with at least one portal edge) that cover all length–$d$ snakes. Trivial subgraphs ($S_i=0$) contain no portal edges and thus cannot contain any snake, so we ignore them.
+Because $M-1>K$, each $G'_i$ must omit at least one internal edge in every $B_j$; otherwise $B_j$ would remain an SCC of diameter $>K$ within $G'_i$. 
+
+Suppose for contradiction that $z\le \ell$. For each $j$, let $e_j$ be the edge of $B_j$ omitted by $G'_{j}$. The resulting snake uses, for each $i$, the edge omitted by $G'_i$ in box $i$, hence is absent from \emph{every} $G'_i$, a contradiction. Therefore
+\begin{equation}\label{eq:strict-z}
+z\ \ge\ \ell+1.
+\end{equation}
+
+\paragraph{Step 2: a sharp necessary counting inequality.}
+For each $i$ and $j$ define
+\[
+A_{i,j} := \{a\in B_j:(u_j\!\to a)\in E(G'_i)\},\qquad
+B_{i,j} := \{b\in B_j:(b\!\to v_j)\in E(G'_i)\},
+\]
+and
+\[
+F_{i,j} := \{(a\!\to b)\in E(B_j): (a\!\to b)\in E(G'_i),\ a\in A_{i,j},\ b\in B_{i,j}\}.
+\]
+Let
+\[
+S_i := \sum_{j=1}^{\ell}\big(|A_{i,j}|+|B_{i,j}|\big)
+\]
+be the number of portal edges of $G'_i$. Since $B_j$ is a directed cycle, distinct edges in $F_{i,j}$ have distinct tails and heads, hence
+\begin{equation}\label{eq:sumiF}
+\sum_{j=1}^\ell |F_{i,j}| \;\le\; \frac{S_i}{2}.
+\end{equation}
+By AM–GM,
+\begin{equation}\label{eq:prod-bound}
+\prod_{j=1}^{\ell} |F_{i,j}|
+\;\le\; \Big(\frac{1}{\ell}\sum_{j=1}^{\ell}|F_{i,j}|\Big)^{\!\ell}
+\;\le\; \Big(\frac{S_i}{2\ell}\Big)^{\!\ell}.
+\end{equation}
+A snake covered by $G'_i$ must, in each box $j$, choose its internal edge from $F_{i,j}$, hence $G'_i$ covers at most $\prod_j |F_{i,j}|$ snakes. Summing over $i$ and using that all $M^\ell$ snakes are covered yields the \emph{necessary} inequality
+\begin{equation}\label{eq:necessary}
+M^\ell \;\le\; \sum_{i=1}^{z}\prod_{j=1}^{\ell}|F_{i,j}|
+\;\le\; \sum_{i=1}^{z}\Big(\frac{S_i}{2\ell}\Big)^{\!\ell}.
+\end{equation}
+
+\paragraph{Step 3: optimizing \Cref{eq:necessary} with exactly $z$ positives.}
+Let $x_i:=S_i/(2\ell)\ge 0$ and $T:=\sum_{i=1}^{z} S_i$. Among all nonnegative vectors with sum $T$ and exactly $z$ positives, the quantity $\sum_i x_i^\ell$ is minimized when the positives are equal (convexity of $x\mapsto x^\ell$). Writing $x:=T/(2\ell z)$,
+\[
+\sum_{i=1}^{z} \Big(\frac{S_i}{2\ell}\Big)^{\!\ell}
+\;\ge\; z\,x^\ell
+\;=\; z\Big(\frac{T}{2\ell z}\Big)^{\!\ell}.
+\]
+Combined with \Cref{eq:necessary}, a necessary condition for coverage is
+\[
+M^\ell \ \le\ z\Big(\frac{T}{2\ell z}\Big)^{\!\ell}
+\qquad\Longrightarrow\qquad
+T \ \ge\ 2\ell\,M\cdot z^{\,1-\frac{1}{\ell}}.
+\]
+Using \Cref{eq:strict-z} gives the total portal–edge budget
+\begin{equation}\label{eq:final-S}
+\sum_{i=1}^{z} S_i \;=\; T \ \ge\ 2\ell\,M\cdot(\ell+1)^{\,1-\frac{1}{\ell}}
+\;=\; \Omega\!\big(\ell^2 M\big).
+\end{equation}
+
+\paragraph{Conclusion.}
+Since $|E(G'_i)|\ge S_i$ for every $i$,
+\[
+\sum_{i=1}^{z}|E(G'_i)| \;\ge\; \sum_{i=1}^{z} S_i \;=\; \Omega(\ell^2 M)
+\;=\; \Omega\!\big(m\sqrt{m/\lambda}\big).
+\]

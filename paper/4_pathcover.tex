@@ -1,0 +1,491 @@
+
+\newcommand{\PC}{\textsc{PathCover}}
+
+\section{Path Cover via a Clustered Graph}
+In this section, we present a method for covering every bounded-length path in a directed graph using a clustered graph.  
+We begin with the necessary definitions. All graphs in this section have non-negative edge weights.
+
+\subsection{Definitions and the Main Theorem}
+
+We first formally define graph projections introduced in the introduction.
+
+\begin{definition}[Graph Projections]\label{def:inherited}
+    Let $G=(V,E,w)$ be a graph.  
+    A \emph{projection onto $G$} is a graph $G'=(V',E',w')$ together with a projection map $\pi=\pi_{G'}$ where $\pi$ is a \emph{weight-preserving graph homomorphism}: for every $(x,y)\in E(G')$, we have $(\pi(x),\pi(y))\in E(G)$ and $w'(x,y)=w(\pi(x),\pi(y))$.
+\end{definition}
+When we refer to a projection $G'$, we implicitly assume its map $\pi_{G'}$.
+
+\begin{definition}[Path Covering]\label{def:pathcovering}
+Given a path $p=(v_1,\dots,v_z)$ in $G$, we say that a projection $(G',\pi)$ onto $G$ \emph{covers} $p$ if there exists a path $p'=(v'_1,\dots,v'_z)$ in $G'$ such that $\pi(v'_i)=v_i$ for every $i\in[z]$. We call $p'$ the \emph{lift} of $p$.
+The projection is \emph{$d$-path-covering} if every simple path in $G$ of length at most $d$ is covered.
+\end{definition}
+
+Our goal is to cover every simple path of length at most~$d$ by a projection whose SCCs have small diameter.  
+For this purpose, we define clustered graphs as follows.
+
+\begin{definition}[Clustered Graphs]
+    We say that a directed graph $G'$ is a \emph{$d$-clustered graph} if every strongly connected component (SCC) of $G'$ has diameter at most $d$.  
+\end{definition}
+
+\begin{definition}[Path Cover]\label{def:pathcover}
+    A \emph{$d$-path cover} of a directed graph $G=(V,E,w)$ with \emph{diameter slack}~$\lambda$ is a $d$-path-covering projection $G'$ where $G'$ is a $\lambda\cdot d$-clustered graph.    
+\end{definition}
+
+
+We will prove the following theorem in this section.
+
+\begin{theorem}[Path Cover via Clustered DAGs]\label{thm:pathcover}
+There exists a deterministic algorithm that, given a directed graph $G=(V,E,w)$ with non-negative edge weights, a diameter parameter $d$, and a slack parameter $\lambda \ge 10000\log^4 n$, constructs a $d$-path cover $G'$ of $G$ with diameter slack $\lambda$ and size at most 
+\[
+\left(1+\tfrac{100\log^2 n}{\sqrt{\lambda}}\right)\cdot m,
+\]
+in $O(\sqrt{\lambda}\cdot m\delm{\log}\fix{\log^2} n)$\fixref{fix:thm45-time} time.
+
+Moreover, we have
+\[
+\sum_{v\in V(G')}\deg_G(\pi(v))\le \left(1+\tfrac{100\log^2 n}{\sqrt{\lambda}}\right)\cdot \delm{m}\fix{2m}.\fixmark{fix:thm45-moreover}
+\]
+\fixnotetext{By Section~3, $\deg_G(v)=\dego_G(v)+\degi_G(v)$, so $\sum_{v\in V}\deg_G(v)=2m$. Every vertex incident to an edge of weight at most $d$ appears at least once in any $d$-path cover, forcing $\sum_{v\in V(G')}\deg_G(\pi(v))\ge 2m$, so the right-hand side must have factor $2m$ instead of $m$.}
+\end{theorem}
+
+To get \Cref{thm:path cover intro}, we only need to set $\lambda=10000\log^6n$.
+
+
+\begin{remark}
+    The running time can be improved to $O(m\log^2 n)$, independent of $\lambda$, if we relax the structure of the path cover so that we only guarantee \emph{weak diameter w.r.t.~$G$}. More precisely, for each strongly connected component $U$ in $G'$, $\max_{u,v \in U}\dist_G(\pi(u),\pi(v))\le d\lambda$. This weaker guarantee is sufficient for our negative-weight shortest path algorithms, and we can improve the running time from $O(m\log^8 n \log(nW))$ to $O(m\log^5 n \log(nW))$ in this way.
+    However, we choose to construct the path cover with a strong diameter guarantee to ease the understanding of this new concept.
+\end{remark}
+
+
+\subsection{The Algorithm}\label{subsec:pathcoveralg}
+
+In this section, we describe the algorithm for \Cref{thm:pathcover}. Let $G=(V,E,w)$ be the input directed graph and $d$ be the input diameter parameter.
+
+\newcommand{\led}{\mathrm{rep}}
+The following definition is useful when describing algorithms. 
+Let $G'$ be a projection onto $G$. We say a vertex $v\in V(G)$ is \emph{present} (in the projection) if $\pi^{-1}(v)\neq\emptyset$.
+We say the projection has \emph{representatives} \fix{(on a subset $R\subseteq V(G)$ of present vertices; by default, all present vertices)} if every \del{present }vertex $v\in \delm{V(G)}\fix{R}$ has a unique representative $\led_{G'}(v)\in V(G')$ with $\pi_{G'}(\led_{G'}(v))=v$.\fixnote{fix:case2-mid-reps}{In Case~2, $V(\Hm)$ can contain vertices in $\iBo-\iBi$ lying on shortest paths from $u$ to $M=\iBo\cap\iBi$ in $T^{\mathrm{out}}$. If $\Hm$ assigns representatives to all of $V(\Hm)$, then Layer~2 ($\Hm$) claims their representatives ahead of Layer~3 ($\bHi$), preventing $d$-paths entering such a vertex from Layer~1 ($\tHo$) from reaching vertices whose representatives lie in Layer~1. Allowing partial representative maps in Definition~4.7 and restricting $\Hm$'s representatives to $M$ repairs Case~2 path covering, Section~4.3, and Lemma~4.9.} In this case, we say $\led_{G'}(v)$ is a \emph{representative}.\footnote{The representative in our case is basically the first appearance of the copy of $v$ in $G'$. First is defined on the SCC order of $G'$ (we will have the guarantee that each SCC is a subgraph of $G$, which does not have repeated vertices).}
+
+\begin{definition}[Layered Projection]\label{def:layered}
+    Let $G_i$ be projections onto $G$ with representatives for $i=1,\dots,z$. 
+    A \emph{layered projection} $G' = \mathsf{Layer}((G_1,\dots,G_z)\rightarrow G)$ induced from $(G_1,\dots,G_z)$ onto $G$ with representatives is constructed as follows. First, initialize $G'$ as a disjoint union of $G_1,\dots,G_z$ with the same projection map on vertices\footnote{When $G_i$ and $G_j$ share the same vertex $v$, we make different copies of $v$ in $G'$.}. For every $v\in V(G)$\del{, suppose $v$ is present in $G_i$ where $i$ is the smallest such index, select the representative $\led_{G'}(v)$ to be $\led_{G_i}(v)$}\fix{ that has a representative in at least one $G_i$, let $i$ be the smallest such index and select the representative $\led_{G'}(v)$ to be $\led_{G_i}(v)$}\fixref{fix:case2-mid-reps}.
+    Then, for every two vertices $u'\in V(G_i)$ and $v'\in V(G_j)$, if $i<j$, $(\pi_{G_i}(u'),\pi_{G_j}(v'))\in E$ and $v'$ is a representative in $G'$, we add the edge $(u',v')$ to $G'$ with weight $w(\pi_{G_i}(u'),\pi_{G_j}(v'))$.
+\end{definition}
+
+The algorithm is recursive. For convenience, we use $\PC(A)$ to denote the subroutine that takes a vertex set $A\subseteq V$ as input and returns a $d$-path cover of $G[A]$ with representatives. It suffices to call $\PC(V)$ to finish \Cref{thm:pathcover}.
+
+We define the following parameters:
+\[
+\eps=\frac{1}{\sqrt{\lambda}},\qquad \eps'= \frac{9\log n}{\lambda}.
+\]
+
+\paragraph{Base case.} When $|A|=1$, we simply return $G[A]$ with the trivial projection map and representative.
+
+\paragraph{Recursive step.} 
+Pick an arbitrary vertex $u$ in $A$. We execute the following two procedures in an interleaved fashion: we perform one memory access of each procedure in turn, alternating between them, until one of them terminates. As soon as one procedure stops, the entire process halts. 
+
+\newcommand{\Ii}{i^{\mathrm{in}}}
+\newcommand{\Io}{i^{\mathrm{out}}}
+\begin{enumerate}
+    \item \textbf{(Forward growing)} Run Dijkstra's algorithm to find the smallest $\Io \in \mathbb{N}_{>0}$ such that
+    \[
+    \deg_G(\Bo_{G[A]}(u, \Io \cdot d)) \le \left(1 + \eps' \right) \cdot \deg_G(\Bo_{G[A]}(u, (\Io-1) \cdot d)).
+    \]
+    Such an $\Io$ must exist because for sufficiently large $i$, we have $\Bo_{G[A]}(u, i \cdot d) = G[A]$.
+
+    To be precise, Dijkstra's algorithm fixes the distances from $u$ to other nodes in increasing order. We run it only up to the point where the distance exceeds $i \cdot d$, in order to compute $\Bo_{G[A]}(u, i \cdot d)$. This can take sublinear time because the algorithm stops once the desired index $\Io$ is found.
+
+    For technical reasons, we assume that when Dijkstra's algorithm fixes the distance of a node $v$, it performs $\deg_G(v)$ memory accesses, i.e., it looks up all adjacent edges of $v$ in $G$ (but only performs $\dego_{G[A]}(v)$ relaxations). This setting is purely for the convenience of analysis.
+    
+    \item \textbf{(Backward growing)} Identical to the forward growing procedure, but with all occurrences of `$\mathrm{out}$' replaced by `$\mathrm{in}$'.
+\end{enumerate}
+
+For simplicity, we use the following notation. Notice that the algorithm only knows $\iBo,\bBo$ but does not know $\iBi,\bBi$ if forward growing stops earlier than backward growing, and vice versa: 
+\begin{align*}
+\iBo &= \Bo_{G[A]}(u,\Io\cdot d), &
+\bBo &= A - \Bo_{G[A]}(u,(\Io-1)\cdot d),\\
+\iBi &= \Bi_{G[A]}(u,\Ii\cdot d), &
+\bBi &= A - \Bi_{G[A]}(u,(\Ii-1)\cdot d).
+\end{align*}
+
+\newcommand{\To}{T^{\mathrm{out}}}
+\newcommand{\tTo}{\tilde{T}^{\mathrm{out}}}
+\newcommand{\Ti}{T^{\mathrm{in}}}
+\newcommand{\tTi}{\tilde{T}^{\mathrm{in}}}
+\del{Without loss of generality, assume}\fix{Suppose first that} forward growing stops earlier than backward growing \del{(the other case is handled symmetrically)}\fix{(or at the same step); the case where backward growing stops strictly earlier is given after Case~2 below}\fixnote{fix:case2-sym}{In Case~2, the flat mirror $\mathsf{Layer}((\bHo,\Hm,\tilde{H}^{\mathrm{in}})\rightarrow G[A])$ fails because $\mathsf{Layer}$ is not right-associative: a vertex $b\in \bBo\cap\bBi$ takes its representative in $\bHo$ (Layer~1), so no inter-layer edge is added from $\Hm$ (Layer~2) to $\tilde{H}^{\mathrm{in}}$ (Layer~3), leaving a $d$-path from $M$ to $b$ uncovered. Nesting the last two layers as $\mathsf{Layer}((\bHo,\mathsf{Layer}((\Hm,\tilde{H}^{\mathrm{in}})\rightarrow G[A]))\rightarrow G[A])$ fixes Case~2 when backward growing stops earlier.}. Consider two cases.
+\begin{enumerate}
+	\item \textbf{Case 1: $\deg_G(\iBo)< \left(1-\eps\right)\deg_G(A)$.} In this case, let 
+    \[
+    \Ho\leftarrow \PC\!\left(\iBo\right),\qquad
+    \bHo\leftarrow \PC\!\left(\bBo\right).
+    \]
+    Let $G'$ be the layered projection induced from $(\bHo,\Ho)$ (\Cref{def:layered}). Return $G'$ as the output of $\PC(A)$. 
+    
+	\item \textbf{Case 2: $\deg_G(\iBo)\ge (1-\eps)\deg_G(A)$.} Continue the backward growing until it stops. Now the algorithm also knows $\iBi,\bBi$.
+    Let $\To$ be the shortest-path tree in $G[\iBo]$ with root $u$, and let $\Ti$ be the reversed shortest-path tree in $G[\iBi]$ with root $u$ (i.e., $\Ti$ contains the shortest paths from every node in $\iBi$ to $u$).
+
+    Let 
+    \[
+    M\leftarrow \iBo\cap\iBi.
+    \]
+    Let $\tTo$ be the subtree of $\To$ that contains all nodes in $V(\To)$ that can reach $M$ in $\To$.
+     Similarly, define $\tTi$ to be the subtree of $\Ti$ that contains all nodes in $V(\Ti)$ that can be reached from $M$ in $\Ti$. 
+    
+    Define
+	\[
+ \Hm\leftarrow G[V(\tTo)\cup V(\tTi)].
+ \]
+    Notice that $\Hm$ is a subgraph of $G$, so a projection map \del{and representatives can be defined trivially}\fix{is the identity; we assign representatives in $\Hm$ only to the vertices in $M=\iBo\cap\iBi$, setting $\led_{\Hm}(v)=v$ for $v\in M$}\fixref{fix:case2-mid-reps}.
+    
+    Make the following recursive calls:
+    \[
+    \bHi\leftarrow \PC\!\left(\bBi\right),\qquad
+    \tHo\leftarrow \PC\!\left(\bBo\cap \iBi \right).
+    \]
+    Let $G'$ be the layered projection induced from $(\tHo,\Hm,\bHi)$. Return $G'$ as the output of $\PC(A)$.
+\end{enumerate}
+
+\fix{\paragraph{When backward growing stops strictly earlier.} The two cases are as follows.\fixref{fix:case2-sym}
+\begin{enumerate}
+    \item \textbf{Case 1: $\deg_G(\iBi)<(1-\eps)\deg_G(A)$.} Recursively compute $\Hi\leftarrow\PC(\iBi)$ and $\bHi\leftarrow\PC(\bBi)$, and return $G'=\mathsf{Layer}((\Hi,\bHi)\rightarrow G[A])$.
+    \item \textbf{Case 2: $\deg_G(\iBi)\ge(1-\eps)\deg_G(A)$.} Continue forward growing until it stops, form $\Hm$ with representatives restricted to $M=\iBo\cap\iBi$ as above, recursively compute $\bHo\leftarrow\PC(\bBo)$ and $\tilde{H}^{\mathrm{in}}\leftarrow\PC(\iBo\cap\bBi)$, and return the nested layered projection $G'=\mathsf{Layer}((\bHo,\mathsf{Layer}((\Hm,\tilde{H}^{\mathrm{in}})\rightarrow G[A]))\rightarrow G[A])$.
+\end{enumerate}}
+
+
+For a graph illustration, see \Cref{fig:example} which shows Case 1. Case 2 can be viewed as after applying Case 1 to get $(\Hi,\bHi)$, we recursively build $\Hi$ by $(\tHo,\Hm)$. 
+\subsection{Correctness}\label{subsec:pathcovercorrectness}
+
+We prove the correctness of the algorithm described in \Cref{subsec:pathcoveralg}. Specifically, $\PC(A)$ returns a $d$-path cover of $G[A]$. We proceed by induction on $|A|$.
+
+\paragraph{Base case.} Suppose $|A|=1$. The only SCC has diameter $0$. Thus, $G[A]$ is a $d$-clustered graph. Moreover, the trivial projection map certifies that all paths are covered.
+
+\paragraph{Induction step.} Assume $\PC$ is correct for every input size smaller than $|A|$. We first show the easy part: $G'$ is a $\lambda\cdot d$-clustered graph. We need the following lemma.
+
+\begin{lemma}\label{lem:sizeofi}
+    Both $\Io$ and $\Ii$ are at most $\lambda/4$.
+\end{lemma}
+\begin{proof}
+    For every $i<\Io$, by the definition of $\Io$,
+\[
+    \deg_G(\Bo_{G[A]}(u, i \cdot d)) > \left(1 + \eps' \right) \cdot \deg_G(\Bo_{G[A]}(u, (i-1) \cdot d)).
+\]
+Combining these inequalities for every $i<\Io$ gives
+\[
+m\ge \deg_G(\Bo_{G[A]}(u, \Io \cdot d)) >\left(1 + \eps' \right)^{\Io-1}
+=\left(1+\frac{9\log n}{\lambda}\right)^{\Io-1}.
+\]
+Since $\lambda\ge 10000\log^4 n$, we obtain $\Io\le \lambda/4$. The same proof holds symmetrically for $\Ii$. 
+\end{proof}
+
+\paragraph{Bounding diameter.}
+To show $G'$ is a $\lambda\cdot d$-clustered graph, let $C$ be an SCC of $G'$; we must show $\mathrm{diam}(C)\le \lambda\cdot d$. If the algorithm goes to Case~1, then $G'$ is the layered projection induced from $(\bHo,\Ho)$. By \Cref{def:layered}, there are only edges from $\bHo$ to $\Ho$ but not backwards, so $C$ is either completely inside $\bHo$ or inside $\Ho$; in either case, $C$ has diameter at most $\lambda\cdot d$ by the induction hypothesis. If the algorithm goes to Case~2, then $G'$ is the layered projection induced from $(\tHo,\Hm,\bHi)$. Similarly, if $C$ is completely inside $\tHo$ or $\bHi$, then $C$ has diameter at most $\lambda\cdot d$ by the induction hypothesis. If $C$ is inside $\Hm$, we show that $\Hm$ is strongly connected and has diameter at most $\lambda\cdot d$. Recall
+\[
+\Hm\leftarrow G[V(\tTo)\cup V(\tTi)],
+\]
+where $\tTo$ is the subtree of $\To$ whose every node can reach $W=\iBo\cap \iBi$, and $\tTi$ is the subtree of $\Ti$ whose every node can be reached from $W$.
+Recall also
+\[
+\iBo = \Bo_{G[A]}(u,\Io\cdot d),\qquad
+\iBi = \Bi_{G[A]}(u,\Ii\cdot d),
+\]
+and $\To,\Ti$ are shortest-path trees in $G[\iBo]$ and $G[\iBi]$. By \Cref{lem:sizeofi}, each shortest-path tree has depth at most $(\lambda/4)\cdot d$. Thus, every node in $\tTo$ can reach $W$ with distance at most $(\lambda/4)\cdot d$ in $\tTo$; every node in $\tTi$ can be reached from $W$ with distance at most $(\lambda/4)\cdot d$ in $\tTi$. Similarly, $u$ can reach every node in $\tTo$ within distance at most $(\lambda/4)\cdot d$ in $\tTo$, and $u$ can be reached from every node in $\tTi$ within distance at most $(\lambda/4)\cdot d$ in $\tTi$. We conclude that the diameter of $\Hm$ is at most $\lambda\cdot d$. \fix{When backward growing stops strictly earlier, every inter-layer edge of $\mathsf{Layer}((\Hi,\bHi)\rightarrow G[A])$ or $\mathsf{Layer}((\bHo,\mathsf{Layer}((\Hm,\tilde{H}^{\mathrm{in}})\rightarrow G[A]))\rightarrow G[A])$ goes only from an earlier layer to a later layer, so every SCC of $G'$ lies inside one recursive cover or inside $\Hm$, and has diameter at most $\lambda\cdot d$.}\fixref{fix:case2-sym}
+
+\paragraph{Covering all length-$d$ paths.}
+Next we show that $G'$ is a $d$-path cover of $G[A]$. Let $p$ be an arbitrary path of $G[A]$ with length at most $d$. We prove that $G'$ covers $p$ (see \Cref{def:pathcovering}). Moreover, we prove a stronger statement: there exists a lift $p'$ of $p$ such that $\Start(p')=\led(\Start(p))$.\thatchaphol{This is the important property that will give a lot of intuition/motivation why we define representation. It should be highlight much earlier (not buried here). It should be in both the overview and after you introduce the notion of representation in the body.}
+
+Since $G'$ depends on whether the algorithm goes to Case~1 or Case~2, we prove the two cases separately.
+
+\paragraph{Induction step (Case 1).} Here $G'$ is the layered projection induced from $(\bHo,\Ho)$ where 
+\begin{itemize}
+    \item $\bHo$ is a path cover of $G[\bBo]$, and
+    \item $\Ho$ is a path cover of $G[\iBo]$.
+\end{itemize}
+
+If $p$ is completely contained in $G[\bBo]$, then by the induction hypothesis, $p$ is covered by $G'$. Moreover, the lift $p'$ of $p$ has $\Start(p')=\led_{\bHo}(\Start(p))$. By \Cref{def:layered}, $\led_{\bHo}(\Start(p))=\led_{G'}(\Start(p))$ since $\bHo$ precedes $\Ho$. Thus, $\Start(p')=\led_{G'}(\Start(p))$.
+
+Now assume $p$ is not completely contained in $G[\bBo]$, so there exists a vertex on $p$ that lies in $A-\bBo$. Let $a$ be the first such vertex on $p$. 
+
+Let $p_1$ be the subpath of $p$ before vertex $a$ (excluding $a$; possibly empty), and let $p_2$ be the subpath of $p$ after vertex $a$ (including $a$). 
+By definition, $p_1$ is contained in $G[\bBo]$, so by induction, $p_1$ is covered by $\bHo$. 
+
+We now show that $p_2$ is contained in $G[\iBo]$. Recall
+\[
+A-\bBo = \Bo_{G[A]}(u,(\Io-1)\cdot d),\qquad
+\iBo = \Bo_{G[A]}(u,\Io\cdot d). 
+\]
+Thus, if $a\in A-\bBo$, any path of length at most $d$ starting at $a$ is contained in $\iBo$.
+
+Hence $p_1$ is covered by $\bHo$ and $p_2$ is covered by $\Ho$, with lifts $p'_1,p'_2$ respectively. We have $\pi(\End(p'_1))=\End(p_1)$ and $\Start(p'_2)=\led_{\Ho}(\Start(p_2))$. 
+Since $\Start(p_2)=a\in A-\bBo$, $a$ is not present in $\bHo$, so $\led_{G'}(a)=\led_{\Ho}(a)$ and $\Start(p'_2)=\led_{G'}(a)$. 
+By \Cref{def:layered}, there is an edge $(\End(p'_1),\Start(p'_2))$ in $G'$, so $p'_1\oplus p'_2$ is a path in $G'$ and is a lift of $p=p_1\oplus p_2$.
+
+If $p'_1$ is non-empty, then $\Start(p'_1)=\led_{\bHo}(\Start(p_1))$ by induction, hence $\Start(p'_1\oplus p'_2)=\led_{G'}(\Start(p))$ since $\bHo$ precedes $\Ho$ in $G'$. Otherwise, $p'_1$ is empty, so $p$ starts at $a\in V-\bBo$. In this case, since $a$ is not present in $\bHo$, we must have $\led_{G'}(a)=\led_{\Ho}(a)=\Start(p'_2)$, where the second equality is by induction.
+
+\paragraph{Induction step (Case 2).} Here $G'$ is the layered projection induced from $(\tHo,\Hm,\bHi)$, where 
+\begin{itemize}
+    \item $\tHo$ is a path cover of $G[\bBo\cap\iBi]$,
+    \item $\Hm\supseteq  G[\iBo\cap\iBi]$,
+    \item $\bHi$ is a path cover of $G[\bBi]$.
+\end{itemize}
+
+If $p$ is completely contained in $G[\bBo\cap\iBi]$, then $p$ is covered by $G'$. Moreover, since $\tHo$ precedes $\Hm,\bHi$, we have $\led_{G'}(\Start(p))=\led_{\tHo}(\Start(p))$, which equals the starting vertex of the lift of $p$ in $G'$.
+
+Otherwise, there is a vertex of $p$ in $A-(\bBo\cap\iBi)$; let $a$ be the first such vertex. Let $p_1$ be the subpath of $p$ before $a$ (excluding $a$; possibly empty), and let $p_2$ be the subpath of $p$ starting at $a$. Then $p_1\subseteq G[\bBo\cap\iBi]$, so $p_1$ is covered by $\tHo$ with lift $p'_1$. If $p_1$ is non-empty, then $\led_{G'}(\Start(p))=\led_{\tHo}(\Start(p))=\Start(p'_1)$ by induction.
+
+\del{We first show that $p_2$ is completely contained in $V(\Hm)\cup\bBi$. Suppose Recall}
+\begin{align*}
+\delm{A-(\bBo\cap\iBi)}&\delm{\subseteq (A-\bBo)\cup (A-\iBi)=\Bo_{G[A]}(u,(\Io-1)\cdot d)\cup (A-\Bi_{G[A]}(u,\Ii\cdot d)),}\\
+\delm{V(\Hm)\cup \bBi}&\delm{\supseteq (\iBo\cap \iBi)\cup \bBi\supseteq \Bo_{G[A]}(u,\Io\cdot d)\cup(A-\Bi_{G[A]}(u,(\Ii-1)\cdot d)).}
+\end{align*}
+\del{Hence, if $a\in A-(\bBo\cap\iBi)$ and $p_2$ has length at most $d$, it is contained in $V(\Hm)\cup \bBi$. We now argue within $V(\Hm)\cup \bBi$.}
+
+\del{If $p_2$ is completely contained in $V(\Hm)$, then $p_2$ is covered by $\Hm$ trivially (as $\Hm$ is an induced subgraph of $G$) with a lift $p'_2$. Moreover, $\led_{G'}(a)=\led_{\Hm}(a)=a=\Start(p'_2)$ since $a$ is not present in $\tHo$.}
+
+\del{Otherwise, $p_2$ has a vertex in $A-(\bBo\cap\iBi)-V(\Hm)$; let $b$ be the first such vertex. Let $p_{2,1}$ be the subpath of $p_2$ before $b$ (excluding $b$; possibly empty) and let $p_{2,2}$ be the subpath of $p_2$ from $b$ onward. Then $p_{2,1}\subseteq V(\Hm)$ and hence is covered by $\Hm$ with lift $p'_{2,1}$. If $p_{2,1}$ is non-empty, then as above $\led_{G'}(a)=\Start(p'_{2,1})$.}
+
+\del{We prove that $p_{2,2}\subseteq G[\bBi]$, so that it is covered by $\bHi$ with lift $p'_{2,2}$. Note}
+\begin{align*}
+\delm{A-(\bBo\cap\iBi)-V(\Hm)}
+&\delm{\subseteq A-(\bBo\cap\iBi)-(\iBo\cap\iBi) 
+= A-\iBi
+= A-\Bi_{G[A]}(u,\Ii\cdot d),}\\
+\delm{\bBi} &\delm{= A-\Bi_{G[A]}(u,(\Ii-1)\cdot d).}
+\end{align*}
+\del{Since $b=\Start(p_{2,2})\in A-\Bi_{G[A]}(u,\Ii\cdot d)$ and $p_{2,2}$ has length at most $d$, $p_{2,2}$ is contained in $\bBi$ by definition (otherwise it would enter $\Bi_{G[A]}(u,(\Ii-1)\cdot d)$, contradicting $b\in A-\Bi_{G[A]}(u,\Ii\cdot d)$).}
+
+\del{Moreover, $b$ is not present in $\tHo$ or $\Hm$, so $\led_{G'}(b)=\led_{\bHi}(b)=\Start(p'_{2,2})$ by induction.}
+
+\del{Now $p_1$ is covered by $\tHo$ with lift $p'_1$, $p_{2,1}$ is covered by $\Hm$ with lift $p'_{2,1}$, and $p_{2,2}$ is covered by $\bHi$ with lift $p'_{2,2}$. Assuming all are non-empty (the empty cases are analogous), we have $\pi(\End(p'_1))=\End(p_1)$, $\Start(p'_{2,1})=\led_{G'}(a)$ and $\pi(\End(p'_{2,1}))=\End(p_{2,1})$, and $\Start(p'_{2,2})=\led_{G'}(b)$. By \mbox{\Cref{def:layered}}, edges $(\End(p'_1),\Start(p'_{2,1}))$ and $(\End({p'_{2,1}}),\Start(p'_{2,2}))$ are in $G'$, so $p'_1\oplus p'_{2,1}\oplus p'_{2,2}$ is a path in $G'$ and is a lift of $p=p_1\oplus p_{2,1}\oplus p_{2,2}$.}
+
+\fix{We consider two cases depending on whether $a\in\iBi$.\fixref{fix:case2-mid-reps}
+
+Suppose first that $a\notin\iBi$, so $a\in A-\Bi_{G[A]}(u,\Ii\cdot d)$. Because $p_2$ has length at most $d$, it cannot enter $\Bi_{G[A]}(u,(\Ii-1)\cdot d)$ (otherwise $a$ would reach $u$ within distance $\Ii\cdot d$). Hence $p_2$ lies in $G[\bBi]$, and by induction $p_2$ has a lift $p'_2$ in $\bHi$ with $\Start(p'_2)=\led_{\bHi}(a)$. Because $a\notin\iBi$, vertex $a$ has no representative in $\tHo$ (whose vertices lie in $\bBo\cap\iBi\subseteq\iBi$) or in $\Hm$ (whose representatives lie in $M=\iBo\cap\iBi\subseteq\iBi$). By \Cref{def:layered}, $\led_{G'}(a)=\led_{\bHi}(a)=\Start(p'_2)$. If $p_1$ is empty, then $p'_2$ is a lift of $p$ starting at $\led_{G'}(\Start(p))$; if $p_1$ is non-empty, then $(\End(p'_1),\Start(p'_2))$ is an edge of $G'$ by \Cref{def:layered}, so $p'_1\oplus p'_2$ is a lift of $p$ starting at $\led_{G'}(\Start(p))$.
+
+Otherwise $a\in\iBi$. Since $a\notin\bBo\cap\iBi$, we have $a\in A-\bBo=\Bo_{G[A]}(u,(\Io-1)\cdot d)$. Because $\Io\ge 1$, this gives $a\in\Bo_{G[A]}(u,\Io\cdot d)=\iBo$, so $a\in\iBo\cap\iBi=M$. Moreover, every vertex of $p_2$ lies in $\Bo_{G[A]}(u,\Io\cdot d)=\iBo$ because $p_2$ has length at most $d$. Since $a$ has no representative in $\tHo$ and $a\in M$, \Cref{def:layered} gives $\led_{G'}(a)=\led_{\Hm}(a)=a$. If every vertex of $p_2$ lies in $M$, then $p_2$ lies in $G[M]\subseteq\Hm$, so $p_2$ lifts trivially in $\Hm$ to $p'_2$ with $\Start(p'_2)=\led_{G'}(a)$, and prepending $p'_1$ via \Cref{def:layered} when $p_1$ is non-empty gives the desired lift. Otherwise, let $b$ be the first vertex of $p_2$ outside $M$, and split $p_2=p_{2,1}\oplus p_{2,2}$ where $p_{2,1}$ is the subpath before $b$ (excluding $b$) and $p_{2,2}$ starts at $b$. Because $a\in M$, the subpath $p_{2,1}$ is non-empty and lies in $M\subseteq V(\Hm)$, so it lifts trivially in $\Hm$ to $p'_{2,1}$ with $\Start(p'_{2,1})=\led_{G'}(a)$. Because $b\in\iBo-M=\iBo-\iBi\subseteq A-\iBi$, by the first case $p_{2,2}$ lies in $G[\bBi]$ and lifts in $\bHi$ to $p'_{2,2}$ with $\Start(p'_{2,2})=\led_{\bHi}(b)=\led_{G'}(b)$. By \Cref{def:layered}, $(\End(p'_{2,1}),\Start(p'_{2,2}))$ is in $E(G')$, and so is $(\End(p'_1),\Start(p'_{2,1}))$ when $p_1$ is non-empty. Hence $p'_1\oplus p'_{2,1}\oplus p'_{2,2}$ (or $p'_{2,1}\oplus p'_{2,2}$ when $p_1$ is empty) is a lift of $p$ starting at $\led_{G'}(\Start(p))$.
+
+\paragraph{Induction step (when backward growing stops strictly earlier).}\fixref{fix:case2-sym}
+In Case~1 (backward), $G'=\mathsf{Layer}((\Hi,\bHi)\rightarrow G[A])$. If $p$ lies in $G[\iBi]$, then $p$ lifts in $\Hi$ starting at $\led_{\Hi}(\Start(p))=\led_{G'}(\Start(p))$. Otherwise, let $a$ be the first vertex of $p$ in $A-\iBi$, and split $p=p_1\oplus p_2$ before $a$. Then $p_1$ lies in $G[\iBi]$ and lifts in $\Hi$ to $p'_1$ starting at $\led_{G'}(\Start(p))$ when $p_1$ is non-empty. Since $a\in A-\Bi_{G[A]}(u,\Ii\cdot d)$ and $p_2$ has length at most $d$, the subpath $p_2$ cannot enter $\Bi_{G[A]}(u,(\Ii-1)\cdot d)$, so $p_2$ lies in $G[\bBi]$ and lifts in $\bHi$ to $p'_2$ with $\Start(p'_2)=\led_{\bHi}(a)=\led_{G'}(a)$ (as $a\notin\iBi$ has no representative in $\Hi$). Joining $p'_1$ and $p'_2$ by \Cref{def:layered} when $p_1$ is non-empty gives a lift of $p$ starting at $\led_{G'}(\Start(p))$.
+
+In Case~2 (backward), $G'=\mathsf{Layer}((\bHo,\Ho)\rightarrow G[A])$ where $\Ho=\mathsf{Layer}((\Hm,\tilde{H}^{\mathrm{in}})\rightarrow G[A])$. We first verify that $\Ho$ has representatives on exactly $\iBo$ and covers every $d$-path in $G[\iBo]$ from its start representative. The representatives of $\Hm$ are $M=\iBo\cap\iBi$ and those of $\tilde{H}^{\mathrm{in}}$ are $\iBo\cap\bBi$; since $\iBo-M=\iBo-\iBi\subseteq\iBo\cap\bBi$, their union is $\iBo$. Let $q$ be any path in $G[\iBo]$ of length at most $d$. If $q$ lies in $M\subseteq V(\Hm)$, then $q$ lifts trivially in $\Hm$ starting at $\led_{\Hm}(\Start(q))=\led_{\Ho}(\Start(q))$. Otherwise, let $b$ be the first vertex of $q$ outside $M$, and split $q=q_1\oplus q_2$ before $b$. Then $q_1$ lies in $M$ and lifts trivially in $\Hm$ starting at $\led_{\Ho}(\Start(q))$ when $q_1$ is non-empty. Since $b\in\iBo-M=\iBo-\iBi\subseteq A-\iBi$, the subpath $q_2$ stays in $\bBi$ (as in Case~1 backward) and also stays in $\iBo$ (as $q\subseteq\iBo$), so $q_2$ lies in $G[\iBo\cap\bBi]$ and lifts in $\tilde{H}^{\mathrm{in}}$ to $q'_2$ with $\Start(q'_2)=\led_{\tilde{H}^{\mathrm{in}}}(b)=\led_{\Ho}(b)$ (since $b\notin M$). Joining $q'_1$ and $q'_2$ by \Cref{def:layered} applied to $(\Hm,\tilde{H}^{\mathrm{in}})$ gives a lift of $q$ in $\Ho$ starting at $\led_{\Ho}(\Start(q))$. Finally, applying the Case~1 (forward) argument to $\mathsf{Layer}((\bHo,\Ho)\rightarrow G[A])$ shows that $G'$ has representatives on $A$ and covers every $d$-path in $G[A]$ starting at the representative of its first vertex.}
+
+\subsection{Size and Time Complexity}
+
+\newcommand{\Mo}{m^{\mathrm{out}}}
+\newcommand{\bMo}{\bar{m}^{\mathrm{out}}}
+\newcommand{\Mi}{m^{\mathrm{in}}}
+\newcommand{\bMi}{\bar{m}^{\mathrm{in}}}
+
+The algorithm is recursive. We first prove the following lemma.
+\begin{lemma}\label{lem:projection size}
+    Suppose $G'\leftarrow \PC(A)$. The size of $G'$ is at most $\sum_{v\in V(G')}\deg_{G[A]}(\pi(v))$.
+\end{lemma}
+\begin{proof}
+    By induction on $|A|$. When $|A|=1$, there are no edges in $G'$, so the lemma is trivial. Suppose $|A|>1$. The algorithm returns different $G'$ based on two cases.
+
+    \paragraph{Case 1.} The size of $G'$ contains two parts: (1) the sizes of $\bHo,\Ho$, which, by induction, are at most 
+    \[
+    \sum_{v\in V(\bHo)}\deg_{G[\bBo]}(\pi(v))+\sum_{v\in V(\Ho)}\deg_{G[\iBo]}(\pi(v)).
+    \]
+    (2) The edges added by \Cref{def:layered}. For every $v\in V(\bHo)$, the number of edges added from $v$ equals $\deg_{G[A]}(\pi(v))-\deg_{G[\bBo]}(\pi(v))$, because only vertices in $A-\bBo$ can have representatives in $\Ho$; all other vertices are present in $\bHo$. Summing over $\sum_{v\in V(\bHo)}(\deg_{G[A]}(\pi(v))-\deg_{G[\bBo]}(\pi(v)))$ and $\sum_{v\in V(\bHo)}\deg_{G[\bBo]}(\pi(v))+\sum_{v\in V(\Ho)}\deg_{G[\iBo]}(\pi(v))$ gives the bound $\sum_{v\in V(G')}\deg_{G[A]}(\pi(v))$.
+
+\paragraph{Case 2.}
+
+
+\smallskip\noindent\textit{(i) The \(\tHo\)-term.}
+All edges with both endpoints in \(\tHo\) lie inside the induced subgraph
+\(G[\bBo\cap\iBi]\). Thus
+\[
+|E(\tHo)| \;\le\; \sum_{v\in V(\tHo)} \deg_{G[\bBo\cap \iBi]}(\pi(v)).
+\]
+Any additional edge incident to \(v\in V(\tHo)\) that goes to
+\(\Hm\cup\bHi\) must use a representative outside \(\bBo\cap\iBi\), so the
+number of such outgoing edges is at most
+\[
+\sum_{v\in V(\tHo)}
+\Bigl(\deg_{G[A]}(\pi(v))-\deg_{G[\bBo\cap \iBi]}(\pi(v))\Bigr).
+\]
+Consequently, the total number of edges charged to \(\tHo\) is at most
+\[
+\sum_{v\in V(\tHo)} \deg_{G[A]}(\pi(v)).
+\]
+
+\smallskip\noindent\textit{(ii) The \(\Hm\)-term.}
+\del{Edges internal to $\Hm$ are contained in the induced subgraph on $V(\Hm)$, so}
+\[
+\delm{|E(\Hm)| \;\le\; \sum_{v\in V(\Hm)} \deg_{G[V(\Hm)]}(\pi(v)).}
+\]
+\del{Edges from $\Hm$ to $\bHi$ are added only from the $\Hm$-side, and for each $v\in V(\Hm)$ there are at most}
+\[
+\delm{\deg_{G[A]}(\pi(v))-\deg_{G[V(\Hm)]}(\pi(v))}
+\]
+\del{such edges. Hence the total number of edges charged to $\Hm$ is at most}
+\[
+\delm{\sum_{v\in V(\Hm)} \deg_{G[A]}(\pi(v)).}
+\]
+\fix{Because $\Hm = G[V(\Hm)]$, its internal edges satisfy
+\begin{equation*}
+|E(\Hm)| = \sum_{v\in V(\Hm)} \degi_{G[V(\Hm)]}(\pi(v)) \le \sum_{v\in V(\Hm)} \degi_{G[A]}(\pi(v)).
+\end{equation*}
+Each vertex $v\in V(\Hm)$ has at most $\dego_{G[A]}(\pi(v))$ outgoing inter-layer edges to $\bHi$, namely at most one per out-neighbor in $G[A]$, to its unique representative. Adding these two bounds shows that the total number of edges charged to $\Hm$ is at most $\sum_{v\in V(\Hm)} \deg_{G[A]}(\pi(v))$.}\fixref{fix:case2-mid-reps}
+
+\smallskip\noindent\textit{(iii) The \(\bHi\)-term.}
+By the induction hypothesis applied within \(\bHi\), the edges with both
+endpoints in \(\bHi\) are at most
+\[
+|E(\bHi)| \;\le\; \sum_{v\in V(\bHi)} \deg_{G[A]}(\pi(v)).
+\]
+Inter-piece edges incident to \(\bHi\) are \emph{not} charged here (they were
+already charged to their tails in \(\tHo\) or \(\Hm\)), so there is no
+double counting.
+
+\smallskip
+Summing the contributions from (i)–(iii) yields
+\[
+|E(G')|
+\;\le\;
+\sum_{v\in V(\tHo)} \deg_{G[A]}(\pi(v))
++
+\sum_{v\in V(\Hm)} \deg_{G[A]}(\pi(v))
++
+\sum_{v\in V(\bHi)} \deg_{G[A]}(\pi(v))
+\]
+\[=
+\sum_{v\in V(G')} \deg_{G[A]}(\pi(v)),
+\]
+\fix{When backward growing stops strictly earlier, Case~1 ($\mathsf{Layer}((\Hi,\bHi)\rightarrow G[A])$) follows Case~1 above with $(\iBi,\bBi)$ in place of $(\bBo,\iBo)$. In Case~2 ($\mathsf{Layer}((\bHo,\Ho)\rightarrow G[A])$ with $\Ho=\mathsf{Layer}((\Hm,\tilde{H}^{\mathrm{in}})\rightarrow G[A])$), the same in-degree and out-degree split on $\Hm$ bounds $|E(\Ho)|$ by $\sum_{v\in V(\Ho)}\deg_{G[A]}(\pi(v))$, and the outer layer then follows Case~1.\fixref{fix:case2-sym} This} \del{which} completes the proof.
+
+
+
+
+
+
+
+\end{proof}
+
+Thus, it remains to bound $\sum_{v\in V(G')}\deg_G(\pi(v))$, which we prove next\fix{ with a sharper factor of $1$ in place of $9$, before refining \Cref{lem:projection size} to out-degrees to prove \Cref{thm:pathcover}}\fixnote{fix:edge-bound}{Combining Lemma~4.9 directly with factor-$9$ Lemma~4.10 at $A=V$ ($\deg_G(V)=2m$) gives only $|E(G')|\le (1+81\log(2m)\log n/\sqrt{\lambda})\cdot 2m$, failing Theorem~4.5's $(1+100\log^2 n/\sqrt{\lambda})\cdot m$ in both the leading factor $2$ and the error constant (exceeding $100$ on dense graphs). Tightening Lemma~4.10's induction factor from $9$ to $1$ (which also fixes the false intermediate inequalities in its proof), charging edges to out-degrees plus an inductive excess term for $\Hm$, and bridging via representatives proves Theorem~4.5 with constant $78\le 100$.}.
+
+\begin{lemma}\label{lem:degsize}
+    Suppose $G'\leftarrow \PC(A)$. Then
+    \[
+    \sum_{v\in V(G')}\deg_G(\pi(v))\le \left(1+\delm{9}(\log (\deg_G(A)))\cdot \frac{\eps'}{\eps}\right)\deg_G(A).\fixref{fix:edge-bound}
+    \]
+    The running time of $\PC(A)$ is at most $\log (\deg_G(A)\fix{{}+2})\cdot O(\fix{\log n\cdot{}}\deg_G(A)/\eps)$\fixref{fix:thm45-time}.
+\end{lemma}
+\begin{proof}
+    By induction on $|A|$. For $|A|=1$, $\PC$ returns $G[A]$, and the claim is trivial. \fix{When $\deg_G(A)\le 1$, the induced graph $G[A]$ has no edges, so every ball around $u$ is $\{u\}$, no vertex is duplicated across recursive calls, $\sum_{v\in V(G')}\deg_G(\pi(v))=\deg_G(A)$, and no edge accesses occur. Assume henceforth that $|A|\ge 2$, $n\ge 2$, and $D:=\deg_G(A)\ge 2$, and take base-$2$ logarithms. Since $n\ge 2$, $D\le 2m\le 2n^2$, and $\lambda\ge 10000\log^4 n$, we have $\log n\ge 1$, $\sqrt{\lambda}\ge 100\log^2 n\ge 100$, $\eps=1/\sqrt{\lambda}\le 1/100$, $\eps'=9\log n/\lambda\le \eps$, $\log D\le 2\log n+1\le 3\log n$, and $\log D+1\le 4\log n$. Setting $K:=1+\log D\cdot\frac{\eps'}{\eps}$, we obtain $K\le 1+\frac{27\log^2 n}{\sqrt{\lambda}}\le 1.27$, $\eps'(\log D+1)\le\frac{36\log^2 n}{\lambda}\le 0.36\,\eps$, and $\log(1-\eps)=\frac{\ln(1-\eps)}{\ln 2}\le -1.44\,\eps$ (using $\ln(1-\eps)\le -\eps$ and $\ln 2<0.694$).}\fixref{fix:edge-bound}
+
+    The algorithm first runs two procedures (forward and backward growing) in lockstep, one edge access at a time, and stops as soon as one stops. The time between two edge accesses is at most $O(\log n)$ using a standard heap. Assume forward growing stops earlier.
+
+    The forward procedure runs Dijkstra from $u$ until it finds $\Io$, costing $O(\log n\cdot \deg_G(\iBo))$.
+
+    We analyze the two cases.
+
+    \paragraph{Case 1: $\deg_G(\iBo)< (1-\eps)\deg_G(A)$.}
+    Here $V(G')=V(\Ho)\cup V(\bHo)$ with $\Ho=\PC(\iBo)$ and $\bHo=\PC(\bBo)$. By induction \fix{(with any zero-degree term contributing $0$)},
+    \begin{align*}
+    \sum_{v\in V(G')}\deg_G(\pi(v))
+    &\le \left(1+\frac{\delm{9}\eps'\log\bigl|\deg_G(\iBo)\bigr|}{\eps}\right)\deg_G(\iBo)
+    +\left(1+\frac{\delm{9}\eps'\log\bigl|\deg_G(\bBo)\bigr|}{\eps}\right)\deg_G(\bBo)\\
+    &\le \left(1+\frac{\delm{9}\eps'(\log (1-\eps)+\log\bigl|\deg_G(A)\bigr|)}{\eps}\right)
+    (1+\eps')\deg_G(A-\bBo)\\
+    &\quad+\left(1+\frac{\delm{9}\eps'\log\bigl|\deg_G(\bBo)\bigr|}{\eps}\right)\deg_G(\bBo)\\
+    &\le \left(1+\frac{\delm{9}\eps'\log\bigl|\deg_G(A)\bigr|}{\eps}\right)\deg_G(A).
+    \end{align*}
+    The second inequality uses $\deg_G(\iBo)< (1-\eps)\deg_G(A)$, $\lambda\ge \delm{1000\log^2}\fix{10000\log^4} n$, and the definitions of $\iBo,\bBo$ \fix{(with $1+(\log D+\log(1-\eps))\frac{\eps'}{\eps}\ge 1>0$ since $D\ge 2$ and $\log(1-\eps)\ge -1$)}. The third inequality uses 
+        \[
+        \left(1+\frac{\delm{9}\eps'(\log(1-\eps)+\log\bigl|\deg_G(A)\bigr|)}{\eps}\right)\le \delm{2}\fix{K\le 1.27},
+        \qquad
+        \frac{\log(1-\eps)}{\eps}\le \delm{-0.4}\fix{-1.44},
+        \]
+    after plugging in $\eps',\eps$\fix{, since setting $\Delta:=\log(1-\eps)\cdot\frac{\eps'}{\eps}\le -1.44\,\eps'$ gives $(K+\Delta)(1+\eps')=K+K\eps'+\Delta(1+\eps')\le K+(1.27-1.44)\eps'\le K$, while $\deg_G(\bBo)\le D$ bounds the second factor by $K$}\fixref{fix:edge-bound}.
+
+    \del{The running time consists of two recursive calls and building the layered projection. The latter is bounded by $\sum_{v\in V(G')}\deg_G(\pi(v))$, since every edge we add corresponds to some $v'\in V(G')$ and an edge $(\pi(v'),v)$ in $G$. The total complexity is}
+    \[
+    \delm{O(\log n\cdot \deg_G(\iBo))+\tfrac{\log (\deg_G(A))+\log(1-\eps)}{\eps}\cdot O(\log n\cdot (\deg_G(\iBo)+\deg_G(\bBo)))+O(\deg_G(A))}
+    \]
+    \[
+    \delm{\le \log (\deg_G(A))\cdot O(\log n\cdot \deg_G(A)/\eps),}
+    \]
+    \del{where the first term is for finding $\Io$ (or $\Ii$), the second for recursion by induction, and the last for constructing $G'$, which is $\le 2\deg_G(A)$ since $\lambda>10000\log^4 n$.}
+
+    \fix{To achieve near-linear running time, we implement $\mathsf{Layer}$ incrementally in a shared graph representation that maintains a list of copies for each original vertex, and we account separately for inter-layer edge creations and all other work (Dijkstra edge accesses and layer scans).\fixnote{fix:case1-time}{Building $\mathsf{Layer}(\bHo,\Ho)$ from scratch in Case~1 costs $\Theta(m^2)$ total work on a reversed directed path with $0$-weight edges and pivot $\min A$, and the original proof applies the $\log(1-\eps)$ drop to $\deg_G(\bBo)$ even though $\deg_G(\bBo)$ can equal $\deg_G(A)-1$. Reusing the larger recursive cover in place, separating telescoping inter-layer edge creations from scan work, and applying $\log(1-\eps)$ only to the smaller side repair both the algorithm and the proof.} Every newly created inter-layer edge stays in $G'$ permanently, so across the entire recursion the number of inter-layer edge creations is at most $|E(G')|\le\sum_{v\in V(G')}\deg_{G[A]}(\pi(v))\le 4D$ by \Cref{lem:projection size} and the degree-sum bound above (since $K\le 1.27<4$), taking $O(D)$ total time.
+
+    For the remaining work (Dijkstra and layer scans), in Case~1 (forward) we reuse $\bHo$ in place, keep $\Ho$ in the same representation, assign representatives for $v\in A-\bBo$ from $\Ho$, and enumerate inter-layer edges by scanning each $v\in A-\bBo$ and its incoming edges $(w,v)$ in $G[A]$ (at most $\deg_G(\iBo)$ edge scans, since $A-\bBo\subseteq\iBo$), emitting one edge $(u',\led_{\Ho}(v))$ per copy $u'$ of $w$ in $\bHo$ in $O(1)$ time per created edge. In Case~1 (backward), we reuse $\bHi$ in place, update representatives for $v\in\iBi$ from $\Hi$, and scan outgoing edges from each $u'\in V(\Hi)$ (at most $\sum_{u'\in V(\Hi)}\deg_G(\pi(u'))\le 4\deg_G(\iBi)$ scans). In either direction, letting $B$ be $\iBo$ (forward) or $\iBi$ (backward) and $\bar{B}$ be $\bBo$ or $\bBi$, the local Dijkstra and scan work is at most $c_1\log n\cdot\deg_G(B)$ for a constant $c_1$. Let $c_2$ be the corresponding constant for Case~2 below, and set $C:=\max(c_1,c_2)$. We prove by induction on $|A|$ that the scan and Dijkstra work is at most $B(D):=C(\log D+1)D\log n/\eps$ (and $0$ when $D=0$).
+
+    In Case~1, the recursive call on $\bar{B}$ satisfies $\deg_G(\bar{B})\le D$, so its scan work is at most $C(\log D+1)\deg_G(\bar{B})\log n/\eps$ (without reducing the logarithm on $\bar{B}$). For $B$, if $\deg_G(B)=0$ it contributes $0$; otherwise $\deg_G(B)<(1-\eps)D$ gives $\log(\deg_G(B))\le\log D+\log(1-\eps)$ and $\deg_G(B)\le (1+\eps')\deg_G(A-\bar{B})$. Using $\eps'\le\eps\le 1/100$, $\eps'(\log D+1)\le 0.36\,\eps$, and $\log(1-\eps)\le -1.44\,\eps$, we have
+    \begin{align*}
+    \bigl(C\eps+C(\log D+1+\log(1-\eps))\bigr)(1+\eps')
+    &= C(\log D+1)+C\eps(1+\eps')\\
+    &\quad+C\eps'(\log D+1)+C\log(1-\eps)(1+\eps')\\
+    &\le C(\log D+1)+C(1.01+0.36-1.44)\eps\\
+    &\le C(\log D+1).
+    \end{align*}
+    Therefore the local work plus the recursive call on $B$ is at most $C(\log D+1)\deg_G(A-\bar{B})\log n/\eps$. Adding the bound for $\bar{B}$ yields total scan and Dijkstra work at most $C(\log D+1)(\deg_G(A-\bar{B})+\deg_G(\bar{B}))\log n/\eps=B(D)$.}
+    
+    \paragraph{Case 2: $\deg_G(\iBo)\ge (1-\eps)\deg_G(A)$.}
+    Now $V(G')=V(\tHo)\cup V(\Hm)\cup V(\bHi)$ with $\tHo=\PC(\bBo\cap \iBi)$, $\Hm=G[\iBo\cap \iBi]$, and $\bHi=\PC(\bBi)$. We need:
+
+    \begin{lemma}\label{lem:largemid}
+        $\deg_G(\bBo),\deg_G(\bBi)\le 2\eps\deg_G(A)$.
+    \end{lemma}
+    \begin{proof}
+        Since forward growing stops earlier than backward growing, the backward procedure accesses at least as many edges before stopping. As each accessed edge contributes to $\deg_G(\iBi)$, we have $\deg_G(\iBo),\deg_G(\iBi)\ge (1-\eps)\deg_G(A)$. By the definitions of $\bBo,\bBi$,
+        \[
+        \deg_G(\bBo),\deg_G(\bBi)\le \eps\deg_G(A)+\eps'\deg_G(A)\le 2\eps\deg_G(A).
+        \]
+    \end{proof}
+
+    By induction,
+\begin{align*}
+\sum_{v\in V(G')}\deg_G(\pi(v))
+&\le\left(1+\frac{\delm{9}\eps' \log\bigl|\deg_G(\bBo\cap\iBi)\bigr|}{\eps}\right)\deg_G(\bBo\cap\iBi)\\
+&\quad+\left(1+\frac{\delm{9}\eps'\log\bigl|\deg_G(\bBi)\bigr|}{\eps}\right)\deg_G(\bBi)\\
+&\quad+\deg_G(A)\\
+&\le\left(1+\frac{\delm{9}\eps'\,(\log\bigl|\deg_G(A)\bigr|\delm{+\log(2\eps)})}{\eps}\right)\cdot 2\eps\deg_G(A)\\
+&\quad+\left(1+\frac{\delm{9}\eps'\,(\log\bigl|\deg_G(A)\bigr|\delm{+\log(2\eps)})}{\eps}\right)\cdot 2\eps\deg_G(A)+\deg_G(A)\\
+&\le \deg_G(A)+\delm{9}\fix{5.08\,}\eps\deg_G(A)
+\le\left(1+\frac{\delm{9}\eps' \log\bigl|\deg_G(A)\bigr|}{\eps}\right)\deg_G(A),
+\end{align*}
+using \Cref{lem:largemid} and the definitions of $\iBo,\bBo$, then plugging in $\eps,\eps'$\fix{: each recursive factor is at most $K\le 1.27$, giving $4K\eps D\le 5.08\,\eps D\le 9\eps D\le (\log D\cdot\frac{\eps'}{\eps})D$ because $\log D\cdot\frac{\eps'}{\eps}=9\log D\cdot\log n\cdot\eps\ge 9\eps$ for $D\ge 2$ and $n\ge 2$.\fixref{fix:edge-bound} When backward growing stops strictly earlier, Case~1 (backward) satisfies the same bound as Case~1 above with $(\iBi,\bBi)$ in place of $(\iBo,\bBo)$, and Case~2 (backward) satisfies the same bound as Case~2 above with $\bBo$ and $\iBo\cap\bBi$ (since forward growing accessed at least as many edges as backward growing, giving $\deg_G(\iBo)\ge\deg_G(\iBi)\ge(1-\eps)\deg_G(A)$ for \Cref{lem:largemid}).}\fixref{fix:case2-sym}
+
+\del{The running time here includes two global SSSP computations costing $O(\deg_G(A)\log n)$, plus recursion time bounded by $(\log(1-\eps)+\log (\deg_G(A)))\cdot O(\log n\cdot \deg_G(A)/\eps)$. Thus, the total is $\log (\deg_G(A))\cdot O(\log n\cdot \deg_G(A)/\eps)$.}
+\fix{For the scan and Dijkstra work in Case~2 (forward or backward), finishing both Dijkstra runs, forming $\Hm$, and scanning vertices and edges to enumerate inter-layer edges take at most $c_2\log n\cdot D$ time (excluding telescoping edge creations, since $\sum_{v\in V(G')}\deg_G(\pi(v))\le 4D$). By \Cref{lem:largemid}, each of the two recursive calls has degree sum at most $2\eps D$, contributing at most $C(\log D+1)(2\eps D)\log n/\eps=2C(\log D+1)D\log n$. Summing gives at most $(c_2+4C(\log D+1))D\log n\le 5C(\log D+1)D\log n\le B(D)$ because $C\ge c_2$ and $5\eps\le 5/100<1$. Adding the $O(D)$ telescoping inter-layer edge-creation work yields total running time $B(D)+O(D)=\log(\deg_G(A)+2)\cdot O(\log n\cdot\deg_G(A)/\eps)$.\fixref{fix:case1-time}}
+\end{proof}
+
+\fix{\paragraph{Proof of \Cref{thm:pathcover} (edge bound, degree-sum bound, and running time).}\fixref{fix:edge-bound}
+To avoid the factor of $2$ from $\deg_G(V)=2m$, we first prove a refined out-degree edge bound with an inductive excess term. Define $E(D):=3(\log D+1)\eps D$ for $D\ge 1$, and $E(0):=0$. We claim that for every $A\subseteq V$ and $G'\leftarrow\PC(A)$,
+\begin{equation*}
+|E(G')| \le \sum_{v\in V(G')} \dego_{G[A]}(\pi(v)) + E(\deg_G(A)).
+\end{equation*}
+We prove this by induction on $|A|$. When $\deg_G(A)=0$, the graph $G'$ has no edges and both sides are $0$. When $|A|=1$, we have $|E(G')|=|E(G[A])|=\sum_{v\in V(G')}\dego_{G[A]}(\pi(v))$ and $E(\deg_G(A))\ge 0$. Assume $|A|\ge 2$ and $D:=\deg_G(A)\ge 1$ (so $n\ge 2$, $\eps\le 1/100$, $\eps'(\log D+1)\le 0.36\,\eps$, and $\log(1-\eps)\le -1.44\,\eps$ as in the proof of \Cref{lem:degsize}).
+\begin{itemize}
+    \item \textbf{Case~1 (forward or backward).} Consider forward Case~1, $G'=\mathsf{Layer}((\bHo,\Ho)\rightarrow G[A])$; backward Case~1 is identical with $(\iBi,\bBi)$ in place of $(\bBo,\iBo)$. Every vertex of $\bBo$ has a representative in $\bHo$, so for each $v\in V(\bHo)$ the number of outgoing inter-layer edges from $v$ to $\Ho$ is at most $\dego_{G[A]}(\pi(v))-\dego_{G[\bBo]}(\pi(v))$. Combining this with the induction hypothesis on $\bHo$ and $\Ho$ gives $|E(G')|\le\sum_{v\in V(G')}\dego_{G[A]}(\pi(v))+E(\deg_G(\iBo))+E(\deg_G(\bBo))$. For $\bBo$, monotonicity gives $E(\deg_G(\bBo))\le 3(\log D+1)\eps\deg_G(\bBo)$. For $\iBo$, if $\deg_G(\iBo)=0$ then $E(0)=0$; otherwise $\deg_G(\iBo)<(1-\eps)D$ and $\deg_G(\iBo)\le (1+\eps')\deg_G(A-\bBo)$ give $\log(\deg_G(\iBo))\le\log D+\log(1-\eps)$ and
+    \begin{equation*}
+    (\log D+1+\log(1-\eps))(1+\eps') = (\log D+1)+\eps'(\log D+1)+\log(1-\eps)(1+\eps') \le \log D+1
+    \end{equation*}
+    (with $\log D+1+\log(1-\eps)\ge 0$ since $D\ge 1$ and $\log(1-\eps)\ge -1$), so $E(\deg_G(\iBo))\le 3(\log D+1)\eps\deg_G(A-\bBo)$. Adding the two excess bounds yields $E(\deg_G(\iBo))+E(\deg_G(\bBo))\le E(D)$.
+    \item \textbf{Case~2 (forward).} Here $G'=\mathsf{Layer}((\tHo,\Hm,\bHi)\rightarrow G[A])$. As in Case~1, $|E(\tHo)|$ plus inter-layer edges out of $\tHo$ is at most $\sum_{v\in V(\tHo)}\dego_{G[A]}(\pi(v))+E(\deg_G(\bBo\cap\iBi))$, and $|E(\bHi)|\le\sum_{v\in V(\bHi)}\dego_{G[A]}(\pi(v))+E(\deg_G(\bBi))$. For $\Hm$, its internal edges satisfy $|E(\Hm)|=\sum_{v\in V(\Hm)}\dego_{G[V(\Hm)]}(\pi(v))\le\sum_{v\in V(\Hm)}\dego_{G[A]}(\pi(v))$. Each inter-layer edge $(v,w')$ from $\Hm$ to $\bHi$ goes from a unique copy $v\in V(\Hm)$ to the unique representative $w'$ of some $w\in\bBi$, so it corresponds to a distinct edge $(\pi(v),w)\in E(G)$ entering $\bBi$; hence there are at most $\sum_{w\in\bBi}\degi_G(w)\le\deg_G(\bBi)$ such edges. By \Cref{lem:largemid}, $\deg_G(\bBo\cap\iBi)\le\deg_G(\bBo)\le 2\eps D$ and $\deg_G(\bBi)\le 2\eps D$, so each recursive excess term is at most $3(\log D+1)\eps\cdot(2\eps D)=6(\log D+1)\eps^2 D$. Thus the total excess is at most
+    \begin{equation*}
+    12(\log D+1)\eps^2 D+2\eps D \le (12\eps+2)(\log D+1)\eps D \le 3(\log D+1)\eps D = E(D),
+    \end{equation*}
+    because $\eps\le 1/100$ and $\log D+1\ge 1$.
+    \item \textbf{Case~2 (backward).} Here $G'=\mathsf{Layer}((\bHo,\Ho)\rightarrow G[A])$ with $\Ho=\mathsf{Layer}((\Hm,\tilde{H}^{\mathrm{in}})\rightarrow G[A])$. Inside $\Ho$, the same argument as in Case~2 (forward) charges $|E(\Hm)|\le\sum_{v\in V(\Hm)}\dego_{G[A]}(\pi(v))$ and bounds the inter-layer edges from $\Hm$ to $\tilde{H}^{\mathrm{in}}$ by $\deg_G(\iBo\cap\bBi)\le\deg_G(\bBi)\le 2\eps D$. In the outer layer, every vertex of $\bBo$ has a representative in $\bHo$, so $|E(\bHo)|$ plus inter-layer edges out of $\bHo$ is at most $\sum_{v\in V(\bHo)}\dego_{G[A]}(\pi(v))+E(\deg_G(\bBo))$. Thus the total excess is $E(\deg_G(\bBo))+E(\deg_G(\iBo\cap\bBi))+\deg_G(\bBi)\le E(D)$ by \Cref{lem:largemid} and the same calculation as in Case~2 (forward).
+\end{itemize}
+
+Now apply these bounds to $G'=\PC(V)$. If $m=0$ or $n\le 1$, then $|E(G')|=m$ and $\sum_{v\in V(G')}\deg_G(\pi(v))=2m$, so both size bounds of \Cref{thm:pathcover} hold. Otherwise $n\ge 2$ and $m\ge 1$, so $D=\deg_G(V)=2m$ satisfies $2\le D\le 2n^2$, $\log(2m)\le 3\log n$, and $\log(2m)+1\le 4\log n\le 4\log^2 n$. By \Cref{lem:degsize},
+\begin{equation*}
+\sum_{v\in V(G')}\deg_G(\pi(v)) \le \left(1+\frac{27\log^2 n}{\sqrt{\lambda}}\right)\cdot 2m \le \left(1+\frac{100\log^2 n}{\sqrt{\lambda}}\right)\cdot 2m,
+\end{equation*}
+which proves the degree-sum bound of \Cref{thm:pathcover}. Next, let $R=\{\led_{G'}(u):u\in V\}\subseteq V(G')$ be the set of representatives; since $\pi$ maps $R$ bijectively onto $V$ and $\dego_G(\pi(v))\le\deg_G(\pi(v))$ for every $v\in V(G')-R$,
+\begin{align*}
+\sum_{v\in V(G')}\dego_G(\pi(v))-m
+&= \sum_{v\in V(G')-R}\dego_G(\pi(v))
+\le \sum_{v\in V(G')-R}\deg_G(\pi(v))\\
+&= \sum_{v\in V(G')}\deg_G(\pi(v))-2m
+\le \frac{54\log^2 n}{\sqrt{\lambda}}\cdot m.
+\end{align*}
+Moreover, $E(2m)=3(\log(2m)+1)\frac{2m}{\sqrt{\lambda}}\le\frac{24\log^2 n}{\sqrt{\lambda}}\cdot m$. Combining the out-degree edge bound with these two inequalities gives
+\begin{equation*}
+|E(G')| \le \left(1+\frac{54\log^2 n}{\sqrt{\lambda}}+\frac{24\log^2 n}{\sqrt{\lambda}}\right)\cdot m = \left(1+\frac{78\log^2 n}{\sqrt{\lambda}}\right)\cdot m \le \left(1+\frac{100\log^2 n}{\sqrt{\lambda}}\right)\cdot m.
+\end{equation*}
+Finally, setting $A=V$ in the running-time bound of \Cref{lem:degsize} (with $\deg_G(V)=2m$ and $1/\eps=\sqrt{\lambda}$) gives running time $O(\sqrt{\lambda}\cdot m\log^2 n)$, completing the proof of \Cref{thm:pathcover}.}

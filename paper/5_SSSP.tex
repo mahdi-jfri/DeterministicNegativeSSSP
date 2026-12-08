@@ -1,0 +1,224 @@
+\section{Deterministic Negative Weight SSSP}
+
+In \Cref{subsec:restrictedalg}, we show how to solve the \emph{restricted SSSP} problem (defined below). \del{Bringmann, Cassis, and Fischer \mbox{\cite{BringmannCF23}} showed a black-box reduction from solving SSSP on general graphs to restricted SSSP. Although the main statements in \mbox{\cite{BringmannCF23}} are randomized (see Sections 4 and 5 in \mbox{\cite{BringmannCF23}}), the reduction to a restricted graph is deterministic.} \fix{Adapting Sections~4 and~5 of Bringmann, Cassis, and Fischer~\cite{BringmannCF23} yields a deterministic black-box reduction from general SSSP to restricted SSSP.}\fixnote{fix:lem52-reduction}{Sections~4 and~5 of \cite{BringmannCF23} flip no random coins of their own, but their procedure $\textsc{Scale}$ calls the restricted solver on non-restricted graphs without checking the returned tree, which fails when paired with $\textsc{kSSSP}$ on a graph with a negative cycle (for example, a $1$-vertex negative loop). Adding a step cutoff and an $O(m+n)$-time triangle-inequality check to $\textsc{Scale}$, and running $\textsc{SlowThreshold}$ \cite[Section~5.2]{BringmannCF23} with one checked call per level, completes the deterministic black-box reduction.}
+
+
+\begin{definition}[\cite{BringmannCF23}]\label{def:restrictedgraphs}
+    A \emph{restricted graph} is a directed graph $G=(V,E,w)$ satisfying 
+    \begin{itemize}
+        \item the edge weights lie in the set $\{-1,0,1,\dots,n\}$,\footnote{In the original definition of \cite{BringmannCF23}, there is no upper bound $n$ on the edge weights. We can assume an upper bound $n$ because any edge of weight $>n$ cannot appear in the shortest-path tree from $s$: otherwise that path would have weight at least $1$ (the most negative edge has weight at least $-1$ and a simple path has at most $n-1$ edges), contradicting that $s$ has a $0$-weight edge to every vertex. This assumption also appears in \cite{FischerHLRS25}.}
+        \item for every cycle $C$, we have $w(C)/|C|\ge 1$,
+        \item there is a vertex $s\in V$ with an edge of weight $0$ from $s$ to every other vertex.
+    \end{itemize}  
+    The problem \emph{restricted SSSP} is: given a restricted graph, find a shortest-path tree from $s$.
+\end{definition}
+
+\del{Sections 4 and 5 of \mbox{\cite{BringmannCF23}} prove the following reduction.} \fix{Adapting Sections~4 and~5 of \cite{BringmannCF23} proves the following reduction.}\fixref{fix:lem52-reduction}
+
+\begin{lemma}[Sections 4 and 5 of \cite{BringmannCF23}]\label{lem:reducetorestricted}
+    If there is a deterministic algorithm for restricted SSSP with running time $T_{\mathrm{RSSSP}}(m,n)$, then there is a deterministic algorithm for general SSSP with running time $O\!\left(T_{\mathrm{RSSSP}}(m,n)\cdot \log (Wn)\right)$.
+\end{lemma}
+\fix{\begin{proof}
+    We modify $\textsc{Scale}$ (\cite[Algorithm~3]{BringmannCF23}) as follows. Given a graph $G$ on $n$ vertices with $w_G(e)>-3W$ for every edge $e$, form the scaled graph $H$ with edge weights $w_H(e)=\ceil{w_G(e)/W}+1$ and an added source $s$ having a $0$-weight edge to every vertex of $G$. Delete all edges of weight greater than $|V(H)|$ (as in Footnote~5) to obtain $H'$, and run the deterministic restricted solver on $(H',s)$ for at most its $O(T_{\mathrm{RSSSP}}(m,n))$ step bound. If the solver exceeds this bound, return $\textsc{Fail}$. Otherwise, compute tree distances $d$ from $s$ in $H'$ along the returned parent pointers and check in $O(m+n)$ time that every vertex of $H$ is reached from $s$ and that $d(v)\le d(u)+w_H(u,v)$ holds for every edge $(u,v)\in E(H)$. If this check fails, return $\textsc{Fail}$; otherwise return the potential $\phi(v)=W\cdot d(v)$.
+
+    Whenever the check passes, every edge $(u,v)\in E(G)$ satisfies
+    \begin{equation*}
+        w_G(u,v)+\phi(u)-\phi(v) \;>\; W\!\left(\ceil[\big]{w_G(u,v)/W}-1\right) + W\bigl(d(u)-d(v)\bigr) \;\ge\; -2W,
+    \end{equation*}
+    even if $G$ contains a negative cycle. Because $d(s)=0$ and $s$ has a $0$-weight edge to every vertex $v$ of $G$, the checked inequality gives $d(v)\le 0$, while every edge of $H'$ has weight at least $-1$ and any simple tree path from $s$ in $H'$ has at most $n$ edges, so $-nW\le \phi(v)\le 0$. Conversely, if $\textsc{Scale}$ returns $\textsc{Fail}$, then $G$ must contain a negative cycle: otherwise every cycle $C$ of $H$ satisfies $w_H(C)\ge |C|$, so $(H',s)$ is a restricted graph, the solver returns a shortest-path tree of $H'$ (and hence of $H$ by Footnote~5) within $O(T_{\mathrm{RSSSP}}(m,n))$ steps, and its distances satisfy the check.
+
+    In \cite[Section~4]{BringmannCF23}, running $O(\log(Wn))$ checked scaling steps and aborting immediately on $\textsc{Fail}$ solves SSSP when $G$ has no negative cycle and detects negative cycles deterministically in $O(T_{\mathrm{RSSSP}}(m,n)\cdot\log(Wn))$ time. In \cite[Section~5]{BringmannCF23}, replacing the repeated $\textsc{TestScale}$ calls inside $\textsc{SlowThreshold}$ (\cite[Section~5.2]{BringmannCF23}) by a single checked $\textsc{Scale}$ call at each of the $O(\log W)$ levels, and using the exact deterministic negative-cycle detector in the base case $W\le 48$, computes the threshold deterministically in $O(T_{\mathrm{RSSSP}}(m,n)\cdot\log(Wn))$ time without randomness, without the $O(\log n)$ boosting factor, and without the drift analysis of \cite[Section~5.3]{BringmannCF23}. Finally, $\textsc{FindNegCycle}$ (\cite[Section~5.1]{BringmannCF23}) succeeds deterministically on its first run without restarting.
+\end{proof}}
+
+In \Cref{subsec:restrictedalg}, we prove the next lemma.
+
+\begin{lemma}\label{lem:RSSSP}
+    There is a deterministic algorithm solving restricted SSSP in $O(m\log^8 n)$ time.
+\end{lemma}
+
+Combining \Cref{lem:reducetorestricted,lem:RSSSP} yields \Cref{thm:main}.
+
+\subsection{An Algorithm for Restricted SSSP}\label{subsec:restrictedalg}
+
+We now describe the algorithm for restricted SSSP. The input is a directed graph $G=(V,E,w)$ and a source $s$ satisfying \Cref{def:restrictedgraphs}. The algorithm outputs a shortest-path tree of $G$ from $s$.
+
+Before stating the algorithm, we recall two standard subroutines: (1) computing distances when all negative edges must cross different SCCs, and (2) computing distances when the number of negative edges on every shortest path is small (by alternating Dijkstra and Bellman–Ford). We defer proofs to \Cref{sec:basicSSSP}.
+
+\begin{lemma}\label{lem:DAGsssp}
+    Given a directed graph $G=(V,E,w)$ where $w(u,v)\ge0$ for every edge $(u,v)$ with $u,v$ in the same SCC of $G$, there is a deterministic $O(m\log n)$-time algorithm for SSSP on $G$. 
+\end{lemma}
+
+\begin{lemma}[SSSP with Few Negative Edges]\label{lem:SSSPfewneg}
+    There is a deterministic algorithm which, given a directed graph $G=(V,E,w)$ with no negative cycle, a source $s$, and an integer $k$ such that every $s$-to-$v$ shortest path uses at most $k$ negative edges, computes $\dist_G(s,\cdot)$ in $O(km\log n)$ time.
+\end{lemma}
+
+\newcommand{\SSSPFN}{\textsc{kSSSP}}
+
+Our algorithm is recursive. We describe an algorithm $\SSSPFN(H,s,k)$ that solves a restricted SSSP instance $(H,s)$ under the promise that every shortest $s$-to-$v$ path in $H$ uses at most $k$ negative edges. It suffices to call $\SSSPFN(H,s,n)$ to prove \Cref{lem:RSSSP}. 
+
+\paragraph{Base case.} When $k=O(\log^6 n)$, apply \Cref{lem:SSSPfewneg} to $(H,s,k)$ to obtain all distances from $s$ in $H$. For the remainder, assume $k=\omega(\log^6 n)$.
+
+\newcommand{\dcov}{d_{\mathrm{cov}}}
+\newcommand{\ddiam}{d_{\mathrm{diam}}}
+
+\paragraph{Building a path cover.} \fix{Let $n_0$ be the vertex count of the top-level input graph (fixed across all recursive calls) and set $L=\ceil{\log_2(n_0+2)}$. }Compute a $\dcov$-path cover $G'_{\ge 0}$ of $H_{\ge 0}$ with at most \del{$(1+1/\log n)\cdot |E(H)|$} \fix{$(1+1/L)\cdot |E(H)|$} edges and diameter slack $\lambda$ such that 
+\[
+\ddiam\le \lambda\cdot \dcov \;=\; k/2.
+\]
+By \Cref{thm:pathcover} \fix{(using the inductive bound $\log_2(|V(H)|+2)\le 10L$ proved in \Cref{subsec:RSSSPtime})}, it suffices to set
+\begin{equation*}
+\delm{\lambda=10000\log^6 n}\;\fix{\lambda=10^8 L^6}
+\qquad\text{and}\qquad 
+\delm{\dcov=\frac{k}{20000\log^6 n}}\;\fix{\dcov=\frac{k}{2\lambda}},
+\end{equation*}
+and invoke \Cref{thm:pathcover} to obtain such a $G'_{\ge 0}$.\fixnote{fix:sec53-gc-size}{Across recursive calls, $|V(H)|$ can grow beyond the top-level vertex count $n_0$ (up to $O(n_0^2)$), and constructing $\GC$ adds $|V(G')|$ edges from $s'$ (which can raise $|E(\GC)|$ to $|E(H)|+|V(H)|$ at level~$0$ when $\degi_H(s)>0$). Fixing $\lambda=10^8 L^6$ in terms of $n_0$, cancelling at least $|V(H)|-1$ deleted inter-SCC edges out of $\mathrm{rep}(s)$ at levels $t\ge 1$, and maintaining an inductive bound on $|E(H_t)|+L$ and $|V(H_t)|$ keeps \Cref{thm:pathcover}'s preconditions and the $O(m\log^8 n_0)$ bound intact.}
+
+\paragraph{Recursive call.}
+From $G'_{\ge 0}$, form $G'$ by restoring each $0$-weight edge back to its original weight in $H$: for every $(u',v')\in E(G'_{\ge 0})$ with $w(\pi(u'),\pi(v'))<0$, set $w_{G'}(u',v'):=w(\pi(u'),\pi(v'))$.
+
+Define $\GC$ from $G'$ by:
+\begin{enumerate}
+    \item computing the SCC decomposition of $G'$ and deleting all edges whose endpoints lie in different SCCs, and
+    \item adding a super-source $s'$ and an edge of weight $0$ from $s'$ to every vertex of $G'$.
+\end{enumerate}
+Call $\SSSPFN(\GC,s',k/2)$ to obtain $d_{s'}(\cdot)=\dist_{\GC}(s',\cdot)$.
+
+\paragraph{Computing distances for $H$.}
+Construct $G''$ as follows.
+\begin{enumerate}
+  \item Make $x=2\lambda$ copies of $G'$, denoted $G'_1,\dots,G'_x$. For $u'\in V(G')$, let $u'_i\in V(G'_i)$ be its copy.
+  \item For every $1 \le i < x$, each $(u,v)\in E(H)$, and each copy $u'_i \in \pi^{-1}(u)$ in $G'_i$ and the representative $v'_{i+1} \in \pi^{-1}(v)$ of $v$ in $G'_{i+1}$, add the edge $(u'_i,v'_{i+1})$ with weight $w(u,v)$.
+  \item Add a source $s''$ and, for every vertex $u'_i$ with $\pi(u')=s$, add the $0$-weight edge $(s'',u'_i)$.
+\end{enumerate}
+
+Define a potential $\phi$ on $G''$ by
+\[
+\phi(u'_i)=d_{s'}(u')\quad\text{for }u'_i\neq s'',\qquad \phi(s'')=0.
+\]
+We will show that $G''_{\phi}$ satisfies the premise of \Cref{lem:DAGsssp}. Invoke \Cref{lem:DAGsssp} on $G''_{\phi}$ to compute $d_{s''}:V(G'')\to\bbZ$. For every $u\in V(H)$, output
+\[
+d_s(u)=\min\{\,d_{s''}(u'_i)+\phi(u'_i)\;\mid\; u'_i\in V(G''),\ \pi(u')=u\,\}.
+\]
+
+\subsection{Correctness}\label{subsec:RSSSPcorrectness}
+
+\begin{lemma}
+    $\SSSPFN(H,s,k)$ correctly outputs $\dist_H(s,\cdot)$ provided that
+    \begin{itemize}
+        \item $(H,s)$ is a restricted SSSP instance, and
+        \item every shortest path from $s$ in $H$ uses at most $k$ negative edges.
+    \end{itemize}
+\end{lemma}
+
+We proceed by induction on $k$. The base case $k=O(\log^6 n)$ follows directly from \Cref{lem:SSSPfewneg}. For the induction step, assume $k=\omega(\log^6 n)$.
+
+\paragraph{Validity of oracle calls.} We first verify the two oracle calls: the recursive call $\SSSPFN(\GC,s',k/2)$ and the call to \Cref{lem:DAGsssp}.
+
+\begin{lemma}
+    $(\GC,s')$ is a restricted SSSP instance.
+\end{lemma}
+\begin{proof}
+    We verify the three bullets in \Cref{def:restrictedgraphs}. Since $G'_{\ge 0}$ is a projection onto $H_{\ge 0}$ (\Cref{def:inherited}) and $G'$ restores weights only by replacing some $0$-weights with the original weights in $H$, $G'$ is a projection onto $H$. As $\GC-\{s'\}$ is a subgraph of $G'$, it is also a projection onto $H$; hence all edge weights lie in $\{-1,0,1,\dots,n\}$ (edges adjacent to $s'$ have weight $0$). 
+
+    Let $C$ be any cycle in $\GC$. Since $s'$ has no incoming edges, $C$ lies in $\GC-\{s'\}$, which projects to a (possibly non-simple) cycle $\pi(C)$ in $H$. By \Cref{def:restrictedgraphs}, $w(\pi(C))/|\pi(C)|\ge 1$, hence $w(C)/|C|\ge 1$. The last bullet holds by construction of $s'$.
+\end{proof}
+
+\begin{lemma}
+    Every shortest path from $s'$ in $\GC$ uses at most $k/2$ negative edges.
+\end{lemma}
+\begin{proof}
+    Suppose, for contradiction, that a shortest $s'$-to-$v'$ path $p$ in $\GC$ uses $>k/2$ negative edges. Let $p'$ be $p$ with its first vertex (the source $s'$) removed; then $p'$ still uses $>k/2$ negative edges and lies inside a single SCC of $G'$ by construction of $\GC$. Also $w_{\GC}(p')\le 0$, as otherwise the direct $0$-edge from $s'$ to $\End(p')$ would give a strictly shorter path, contradicting minimality of $p$.
+
+    Write $\Start(p')=u'$ and $\End(p')=v'$. Since each SCC of $G'_{\ge 0}$ has (strong) diameter at most $\ddiam\le k/2$, there exists in $H_{\ge 0}$ a path $\tilde{p}$ from $\pi(v')$ to $\pi(u')$ of length at most $k/2$. The walk $\pi(p')\oplus\tilde{p}$ forms a (possibly non-simple) cycle in $H$, so by \Cref{def:restrictedgraphs},
+    \[
+      w(\pi(p')) + w(\tilde{p}) \;\ge\; |\pi(p')|+|\tilde{p}|.
+    \]
+    Using $w(\pi(p'))=w_{\GC}(p')\le 0$ and $w(\tilde{p})\le w_{\ge 0}(\tilde{p})\le k/2$, the number of \emph{all} edges in $p'$ is
+    \[
+      |p'|  = |\pi(p')|  \;\le\; k/2,
+    \]
+    contradicting that $p'$ has more than $k/2$ \emph{negative} edges.
+\end{proof}
+
+\begin{lemma}\label{lem:validDAGcall}
+    For every edge $(u'',v'')\in E(G''_\phi)$ with $u'',v''$ in the same SCC of $G''_\phi$, we have $w_{G''_\phi}(u'',v'')\ge 0$. 
+\end{lemma}
+\begin{proof}
+    The source $s''$ has no incoming edges, so assume $u'',v''\neq s''$. By construction of $G''$, edges go only from $G'_i$ to $G'_j$ with $j\ge i$, hence if $u'',v''$ lie in the same SCC of $G''_\phi$, they must belong to the same copy $G'_i$ and correspond to $u',v'\in V(G')$ lying in the same SCC of $G'$. It suffices to show
+    \[
+      w_{G'}(u',v')+\phi(u')-\phi(v')\ge 0.
+    \]
+    By definition, $\phi(z')=\dist_{\GC}(s',z')$ for $z'\in V(G')$. The triangle inequality in $\GC$ gives
+    \[
+      w_{\GC}(u',v') + \dist_{\GC}(s',u') - \dist_{\GC}(s',v') \;\ge\; 0.
+    \]
+    Since $w_{\GC}(u',v')=w_{G'}(u',v')$, we obtain $w_{G'}(u',v')+\phi(u')-\phi(v')\ge 0$, as desired.
+\end{proof}
+
+\paragraph{Correctness of the returned distances.}
+\begin{lemma}
+    $d_s(u)\ge \dist_H(s,u)$ for all $u\in V(H)$.
+\end{lemma}
+\begin{proof}
+    By \Cref{lem:DAGsssp} and \Cref{lem:validDAGcall}, $d_{s''}(z)$ equals $\dist_{G''_\phi}(s'',z)$ for all $z\in V(G'')$. By \Cref{lem:potentialequivalence},
+    \[
+      d_{s''}(u'_i)+\phi(u'_i)=\dist_{G''}(s'',u'_i).
+    \]
+    Any $s''$-to-$u'_i$ path in $G''$ maps to an $s$-to-$u$ path in $H$ of the same weight by replacing each $u'_i$ with $\pi(u')$; the initial edge $(s'',u'_i)$ has weight $0$ and ensures the path starts at $s$. Taking minima over copies yields $d_s(u)\ge \dist_H(s,u)$.
+\end{proof}
+
+\begin{lemma}
+    $d_s(u)\le \dist_H(s,u)$ for all $u\in V(H)$.
+\end{lemma}
+\begin{proof}
+    Let $p$ be a shortest $s$-to-$u$ path in $H$. Since every edge weight is at least $-1$, we have the number of negative edges in $p$ is at most $k$ (by assumption) and hence $w_{\ge 0}(p)\le k$; otherwise $w(p)\ge -k+w_{\ge 0}(p)>0$, contradicting the $0$-edges from $s$.
+
+    Recall $x=2\lambda$ and $\dcov=k/(2\lambda)$. Partition $p$ into at most $x$ subpaths $p=p_1\oplus\cdots\oplus p_x$ with $w_{\ge 0}(p_i)\le \dcov$. Each $p_i$ is covered by $G'_{\ge 0}$, hence also by $G'$ (weights restored). For each $i$, let $p'_i$ be a lift in $G'$, and let $p''_i$ be the copy of $p'_i$ in $G'_i$. By construction of $G''$, there is an edge from $\End(p''_i)$ to $\Start(p''_{i+1})$ with weight equal to $w(\End(p_i),\Start(p_{i+1}))$. Thus $p''=p''_1\oplus\cdots\oplus p''_x$ is an $s''$-to-$u'_x$ path in $G''$ with $w_{G''}(p'')=w(p)$. Therefore,
+    \[
+      \min_{\pi(u')=u}\dist_{G''}(s'',u'_i)\le \dist_H(s,u).
+    \]
+    Using $d_{s''}(u'_i)+\phi(u'_i)=\dist_{G''}(s'',u'_i)$ finishes the proof.
+\end{proof}
+
+\subsection{Time Complexity}\label{subsec:RSSSPtime}
+
+Let $T(m,k)$ denote the running time of $\SSSPFN(H,s,k)$. We show $T(m,n)=O(m\log^8 n)$ by writing a recurrence for $T(m,k)$.
+
+\begin{itemize}
+    \item Building the path cover for $H_{\ge 0}$ takes $O(m\delm{\log^4}\fix{\log^5} n)$\fixref{fix:thm45-time} time by \Cref{thm:pathcover} (since $\sqrt{\lambda}=100\log^3 n$).
+    \item The recursive call requires an SCC decomposition in $O(m)$ time \del{and costs}
+    \begin{equation*}
+      \delm{T\!\left(\left(1+\tfrac{1}{\log n}\right)m,\ \tfrac{k}{2}\right).}
+    \end{equation*}
+    \fix{and recurses on $(\GC,s',k/2)$.\fixref{fix:sec53-gc-size} To bound $|E(\GC)|$, let $\eps=100\log_2^2(|V(H)|+2)/\sqrt{\lambda}$ be the blowup of \Cref{thm:pathcover} on $H_{\ge 0}$. Let $R=\{\mathrm{rep}(u)\mid u\in V(H)\}\subseteq V(G')$. Because $\pi(\mathrm{rep}(u))=u$, the set $R$ has size $|V(H)|$ and satisfies $\sum_{v\in R}\deg_H(\pi(v))=\sum_{u\in V(H)}\deg_H(u)=2|E(H)|$. When $|V(H)|\ge 2$, every vertex $u\in V(H)$ has $\deg_H(u)\ge 1$ because $s$ has an edge to every other vertex, so $\sum_{v\in V(G')\setminus R}\deg_H(\pi(v))\ge |V(G')|-|V(H)|$. Combining these two bounds with the degree-sum bound $\sum_{v\in V(G')}\deg_H(\pi(v))\le (1+\eps)\cdot 2|E(H)|$ of \Cref{thm:pathcover} yields
+    \begin{equation*}
+      |V(G')| \;\le\; |V(H)| + 2\eps|E(H)|.
+    \end{equation*}
+    At the top level ($t=0$), Step~1 keeps at most $|E(G')|\le (1+\eps)|E(H)|$ edges and Step~2 adds $|V(G')|$ edges from $s'$. Since $|V(H)|\le |E(H)|+1$ in a restricted graph, we get
+    \begin{equation*}
+      |E(\GC)| \;\le\; |E(G')| + |V(G')| \;\le\; (2+3\eps)|E(H)| + 1.
+    \end{equation*}
+    At every recursive level $t\ge 1$, the input $(H,s)$ is the graph $\GC$ from level $t-1$, whose source $s$ satisfies $\degi_H(s)=0$. Because $G'$ is a projection onto $H$, no edge of $G'$ enters $\mathrm{rep}(s)$, so $\{\mathrm{rep}(s)\}$ is a singleton SCC of $G'$. For each $v\in V(H)\setminus\{s\}$, the $0$-weight edge $(s,v)$ is a simple path of length $0\le \dcov$ in $H_{\ge 0}$, so it lifts to an edge $(\mathrm{rep}(s),v')$ in $G'$ with $\pi(v')=v\ne s$ and hence $v'\ne \mathrm{rep}(s)$. These give at least $|V(H)|-1$ distinct edges leaving $\mathrm{rep}(s)$ across SCCs, all of which Step~1 deletes. Adding $|V(G')|$ edges from $s'$ in Step~2 therefore yields
+    \begin{equation*}
+      |E(\GC)| \;\le\; |E(G')| - \bigl(|V(H)|-1\bigr) + |V(G')| \;\le\; (1+3\eps)|E(H)| + 1.
+    \end{equation*}}
+    \item For computing distances, we build $G''$. Each vertex $u'_i$ has out-degree $O(\deg_H(\pi(u')))$, and there are $x=O(\log^6 n)$ copies, hence
+    \[
+      |E(G'')|\;\le\; O(\log^6 n)\cdot \sum_{u'\in V(G')}\deg_H(\pi(u')) \;=\; O(m\log^6 n)
+    \]
+    by \Cref{thm:pathcover}. Therefore \Cref{lem:DAGsssp} on $G''$ costs $O(m\log^7 n)$ time.
+\end{itemize}
+\del{We obtain the recurrence}
+\begin{equation*}
+\delm{T(m,k)\;\le\; T\!\left(\left(1+\frac{1}{\log n}\right)m,\frac{k}{2}\right)\;+\;O\!\left(m\log^7 n\right),}
+\end{equation*}
+\del{with base case $T(m,O(\log^6 n))=O(m\log^7 n)$ by \mbox{\Cref{lem:SSSPfewneg}}. Solving gives $T(m,n)=O(m\log^8 n)$.}
+\fix{Let $n_0=|V(H_0)|$ and $m_0=|E(H_0)|$ be the sizes of the top-level restricted graph, and set $L=\ceil{\log_2(n_0+2)}$.\fixref{fix:sec53-gc-size} If $n_0<2\lambda$, then $\SSSPFN(H_0,s_0,n_0)$ enters the base case directly and runs in $O(\lambda m_0\log n_0)=O(m_0\log^7 n_0)$ time by \Cref{lem:SSSPfewneg}. Otherwise $n_0\ge 2\lambda\ge L+1\ge 2$, and since $H_0$ is restricted we have $L\le n_0-1\le m_0$, so $m_0+L\le 2m_0$. Because $k$ halves at every step from $n_0$ until $k<2\lambda$, the recursion depth is at most $L-1$. Also $|V(H_t)|\ge 2$ at every level $t$, because $|V(H_{t+1})|=|V(G'_t)|+1\ge |V(H_t)|+1$. We maintain by induction on the recursion level $t\ge 1$ that the graph $H_t$ satisfies
+\begin{equation*}
+  |E(H_t)| + L \;\le\; 5\left(1+\frac{3}{L}\right)^{t-1}(m_0+L) \;\le\; 5\left(1+\frac{3}{L}\right)^{L}(m_0+L) \;\le\; 5e^3(m_0+L) \;\le\; 135(m_0+L).
+\end{equation*}
+Whenever a restricted graph $H$ satisfies $|E(H)|+L\le 135(m_0+L)$, we have $m_0+L\le n_0^2+(n_0+1)\le (n_0+2)^2$ and $|V(H)|\le |E(H)|+1$, so $|V(H)|+2\le 135(n_0+2)^2+2\le 2^8(n_0+2)^2$. Taking base-$2$ logarithms gives $\log_2(|V(H)|+2)\le 8+2\log_2(n_0+2)\le 10L$. With $\lambda=10^8 L^6$, this implies both the slack precondition $10000\log_2^4(|V(H)|+2)\le 10^8 L^4\le \lambda$ of \Cref{thm:pathcover} and the blowup bound $\eps\le 100(10L)^2/(10^4 L^3)=1/L$. At level~$0$, the same bound gives $\eps\le 1/L\le 1$, so $|E(H_1)|+L\le (2+3\eps)m_0+1+L\le 5(m_0+L)$, establishing the base of the induction at $t=1$. For the step from $t$ to $t+1$ ($t\ge 1$), the recursive bound and $\eps\le 1/L$ yield
+\begin{equation*}
+  |E(H_{t+1})| + L \;\le\; \left(1+\frac{3}{L}\right)|E(H_t)| + 1 + L \;\le\; \left(1+\frac{3}{L}\right)\bigl(|E(H_t)|+L\bigr),
+\end{equation*}
+closing the induction. Hence at every level $t$ we have $|E(H_t)|\le 135(m_0+L)\le 270m_0=O(m_0)$ and $|V(G''_t)|=O(\lambda|E(H_t)|)=O(n_0^2\log^6 n_0)$, so $\log|V(G''_t)|=O(\log n_0)$. Each level (including the base case by \Cref{lem:SSSPfewneg}) therefore costs $O(|E(H_t)|\log^7 n_0)=O(m_0\log^7 n_0)$ time. Summing over at most $L=O(\log n_0)$ levels gives total running time $O(m_0\log^8 n_0)$.}
